@@ -1,0 +1,13 @@
+# Installer runtime state & logs
+.install_state
+install-*.log
+
+# Local build / cache artifacts
+*.pkg.tar.zst
+/build/
+/tmp/
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
