@@ -2,6 +2,24 @@
 .install_state
 install-*.log
 
+# Python & virtual environments (repo-wide: tools/, docs/, etc.)
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+ENV/
+
+# Sphinx documentation build output
+docs/_build/
+docs/build/
+docs/_static/generated/
+docs/_templates/generated/
+
 # Local build / cache artifacts
 *.pkg.tar.zst
 /build/
