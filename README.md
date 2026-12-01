@@ -1,5 +1,8 @@
 <!-- omit in toc -->
-# HyprShell
+<p align="center">
+    <img src="https://raw.githubusercontent.com/Dtar380/HyprShell/main/assets/logo/HyprShell-Card.svg" width="720" height="360" alt="banner">
+</p>
+
 <!-- omit in toc -->
 ## A terminal first Hyprland + Quickshell auto installable rice
 
