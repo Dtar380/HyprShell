@@ -1,2 +1,75 @@
+<!-- omit in toc -->
 # HyprShell
-## A blazing fast terminal first Hyprland + Quickshell rice
+<!-- omit in toc -->
+## A terminal first Hyprland + Quickshell auto installable rice
+
+**HyprShell** is a idempotent auto installable rice that uses Hyprland as its window manager and Quickshell for widget display with a terminal first philosophy. <br>
+**HyprShell** is orientated towards any Arch user that doesn't want to spend time tinkering with their configs giving an out of the box cozy and intuitive desktop environment.
+
+<!-- omit in toc -->
+## :bookmark_tabs: **Table of Contents**
+
+- [:blue\_heart: **Main Feautures**](#blue_heart-main-feautures)
+- [:arrow\_down: **Installation**](#arrow_down-installation)
+- [:memo:  **Working On**](#memo--working-on)
+- [:open\_file\_folder: **Known Issues**](#open_file_folder-known-issues)
+- [:scroll: **License**](#scroll-license)
+- [:money\_with\_wings: **Sponsorship**](#money_with_wings-sponsorship)
+
+## :blue_heart: **Main Feautures**
+
+- **Full configuration of all applications**
+- **Quickshell widgets and tools**
+- **Easy config menus and intuitive files**
+- **Theme and wallpaper switchers**
+- **[Marketplace](https://github.com/Dtar380/HyprShell-Registry) for themes and wallpapers**
+
+## :arrow_down: **Installation**
+
+**Prequisites**:
+- Arch Linux freshly installed with a non root user.
+- Internet connection on the system.
+- Git.
+
+**Cloning the repo and running the install**:
+
+```shell
+# Clone the repo
+git clone https://github.com/Dtar380/HyprShell.git /tmp/HyprShell
+cd /tmp/HyprShell
+
+# Make the install script executable and execute it
+sudo chmod +x ./install
+./install
+```
+
+> [!NOTE]
+> The install script will do preflight checks, if any of them fail you'll be prompted with the error and the steps you'll need to follow to fix it
+
+## :memo:  **Working On**
+
+Already Planned releases
+
+| VERSION | INCLUDES                       |
+|---------|--------------------------------|
+| 0.1.0   | Basic install script           |
+| 0.2.0   | Quickshell + Hyprland configs  |
+| 0.3.0   | Json configs for HyprShell     |
+| 0.4.0   | Tooling                        |
+| 0.5.0   | App Configs                    |
+| 1.0.0   | Docs + BugFix (Stable release) |
+
+Feel free to open Feature Requests at [issues](https://github.com/Dtar380/WorkspaceAutomation/issues/new/choose).
+
+## :open_file_folder: **Known Issues**
+
+There is no known issues on the project, you can submit yours to [issues](https://github.com/Dtar380/MinecraftDockerCLI/issues/new/choose).
+
+## :scroll: **License**
+
+This project is distributed under the MIT license.
+See the [LICENSE](LICENSE).
+
+## :money_with_wings: **Sponsorship**
+
+You can support me and the project with a donation to my Ko-Fi.
