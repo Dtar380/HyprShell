@@ -45,6 +45,7 @@ readonly -a STEPS=(
     base_system
     aur_helper
     gpu_drivers
+    zsh
 )
 
 # Mutable run state
