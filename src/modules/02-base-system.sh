@@ -20,14 +20,15 @@ _enable_multilib() {
     fi
 
     if grep -Eq '^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$' /etc/pacman.conf; then
-        sudo sed -i -E '/^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$/{
-            s/^[[:space:]]*#[[:space:]]*(\[multilib\])/\1/
-            n
-            s/^[[:space:]]*#[[:space:]]*(Include[[:space:]]*=)/\1/
-        }' /etc/pacman.conf
+        sudo sed -i -E '
+            /^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$/, /^[[:space:]]*$/ {
+                s/^[[:space:]]*#[[:space:]]*(\[multilib\])/\1/
+                s/^[[:space:]]*#[[:space:]]*(Include[[:space:]]*=[[:space:]]*\/etc\/pacman\.d\/mirrorlist)/\1/
+            }
+        ' /etc/pacman.conf
         log_ok "Enabled [multilib] in /etc/pacman.conf."
     else
-        printf '\n[multilib]\nInclude = /etc/pacman.conf\n' | sudo tee -a /etc/pacman.conf >/dev/null
+        printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null
         log_ok "Appended [multilib] to /etc/pacman.conf."
     fi
 }

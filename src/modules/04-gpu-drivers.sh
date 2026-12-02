@@ -107,13 +107,13 @@ module_gpu_drivers() {
     fi
 
     local selected_entry selected_name selected_lower
-    selected_entry="$(_gpu_select_from_list "${all_gpus[@]}")"
+    selected_entry="$(_gpu_selection "${all_gpus[@]}")"
     selected_name="${selected_entry#*|}"
     selected_lower="${selected_name,,}"
 
     printf '\n'
     log_info "Selected GPU: $selected_name"
-    if ! _gpu_confirm_yes_default "Install drivers for this GPU? [Y/n]: "; then
+    if ! _gpu_confirmation "Install drivers for this GPU? [Y/n]: "; then
         log_warn "GPU driver installation skipped by user."
         return 0
     fi
@@ -122,7 +122,7 @@ module_gpu_drivers() {
         *nvidia*)
             log_warn "Note: nvidia-open-dkms requires Turing (RTX 20xx) or newer."
             log_warn "If you have an older card (GTX 10xx or earlier), you may need 'nvidia-dkms' instead."
-            if ! _gpu_confirm_yes_default "  Continue with nvidia-open-dkms? [Y/n]: "; then
+            if ! _gpu_confirmation "  Continue with nvidia-open-dkms? [Y/n]: "; then
                 log_info "Skipping NVIDIA driver installation."
                 return 0
             fi
@@ -150,7 +150,7 @@ module_gpu_drivers() {
             ;;
         *)
             log_warn "Could not identify GPU vendor for: $selected_name"
-            _gpu_install_mesa_fallback
+            _gpu_install_fallback
             ;;
     esac
 }
