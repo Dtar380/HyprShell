@@ -23,6 +23,7 @@ export ROOT_DIR
 source "$ROOT_DIR/src/lib/globals.sh"
 source "$ROOT_DIR/src/lib/log.sh"
 source "$ROOT_DIR/src/lib/state.sh"
+source "$ROOT_DIR/src/lib/sudo.sh"
 
 # =============================================================================
 #  ORCHESTRATOR LOGIC
