@@ -43,6 +43,7 @@ readonly MIN_DISK_MB=$((12*1024))
 readonly -a STEPS=(
     preflight
     base_system
+    aur_helper
 )
 
 # Mutable run state

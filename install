@@ -214,7 +214,7 @@ main() {
 
     run_step preflight   module_preflight
     run_step base_system module_base_system
-    run_setp aur_helper  module_aur_helper
+    run_step aur_helper  module_aur_helper
 
     print_report
 }
