@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# =============================================================================
+#  REPETITION LOGIC
+# =============================================================================
+# Check if globals was already loaded
+[[ -n "{_HYPRSHELL_CONSTANTS_LOADED:-}" ]] && return 0
+# Mark globals as loaded
+readonly _HYPRSHELL_CONSTANTS_LOADED=1
+
+# =============================================================================
+#  GLOBAL VARIABLES AND CONSTANTS
+# =============================================================================
+# Version
+readonly SCRIPT_VERSION="0.0.1"
+
+# Runtime Paths
+readonly ROOT_DIR="${ROOT_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)}"
+readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/hyprshell"
+readonly CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hyprshell"
+readonly STATE_FILE="${HYPRSHELL_STATE_FILE:-$STATE_DIR/install.state}"
+readonly LOG_FILE="${HYPRSHELL_LOG_FILE:-$STATE_DIR/install-$(date +%Y%m%d-%H%M%S).log}"
+
+# Internal Paths
+readonly PACKAGES_DIR="$ROOT_DIR/src/packages"
+readonly PATCHES_DIR="$ROOT_DIR/src/patches"
+readonly MODULES_DIR="$ROOT_DIR/src/modules"
+
+# Sudo Paths
+readonly SUDO_KEEPALIVE_PID_FILE="/run/user/$(id -u)/hyprshell_sudo_keepalive.pid"
+readonly SUDOERS_DROP="/etc/sudoers.d/hyprshell-installer"
+
+# Patchs Hashes
+readonly UEBERZUGPP_BASE_SHA="f05dd64dfe95164c56079408d4e61b80b34f571f"
+
+# Requirements
+readonly MIN_DISK_MB=8192
