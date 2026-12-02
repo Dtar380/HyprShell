@@ -21,6 +21,8 @@ export ROOT_DIR
 #  SOURCED FILES
 # =============================================================================
 source "$ROOT_DIR/src/lib/globals.sh"
+source "$ROOT_DIR/src/lib/log.sh"
+source "$ROOT_DIR/src/lib/state.sh"
 
 # =============================================================================
 #  ORCHESTRATOR LOGIC
