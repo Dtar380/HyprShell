@@ -44,6 +44,7 @@ readonly -a STEPS=(
     preflight
     base_system
     aur_helper
+    gpu_drivers
 )
 
 # Mutable run state
