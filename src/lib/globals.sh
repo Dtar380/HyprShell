@@ -6,15 +6,16 @@ set -Eeuo pipefail
 #  REPETITION LOGIC
 # =============================================================================
 # Check if globals was already loaded
-[[ -n "{_HYPRSHELL_GLOBALS_LOADED:-}" ]] && return 0
+[[ -n "${_HYPRSHELL_GLOBALS_LOADED:-}" ]] && return 0
 # Mark globals as loaded
 readonly _HYPRSHELL_GLOBALS_LOADED=1
 
 # =============================================================================
 #  GLOBAL VARIABLES AND CONSTANTS
 # =============================================================================
-# Version
+# Version and time
 readonly SCRIPT_VERSION="0.0.1"
+readonly _RUN_TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 
 # Runtime Paths
 readonly ROOT_DIR="${ROOT_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)}"
@@ -32,8 +33,20 @@ readonly MODULES_DIR="$ROOT_DIR/src/modules"
 readonly SUDO_KEEPALIVE_PID_FILE="/run/user/$(id -u)/hyprshell_sudo_keepalive.pid"
 readonly SUDOERS_DROP="/etc/sudoers.d/hyprshell-installer"
 
-# Patchs Hashes
+# Patches Hashes
 readonly UEBERZUGPP_BASE_SHA="f05dd64dfe95164c56079408d4e61b80b34f571f"
 
 # Requirements
 readonly MIN_DISK_MB=8192
+
+# Steps
+readonly -a STEPS=(
+    one
+)
+
+# Mutable run state
+MODE="run"
+SKIP_DONE=0
+FAILED_PACKAGES=()
+FAILED_SERVICES=()
+SKIPPED_MODULES=()

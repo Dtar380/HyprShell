@@ -22,9 +22,13 @@ _ERROR_REPORTED=0
 # =============================================================================
 #  SOURCED FILES
 # =============================================================================
+# shellcheck source=/dev/null
 source "$ROOT_DIR/src/lib/globals.sh"
+# shellcheck source=/dev/null
 source "$ROOT_DIR/src/lib/log.sh"
+# shellcheck source=/dev/null
 source "$ROOT_DIR/src/lib/state.sh"
+# shellcheck source=/dev/null
 source "$ROOT_DIR/src/lib/sudo.sh"
 
 # =============================================================================
@@ -47,9 +51,9 @@ EOF
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --check)  MODE="check"; SKIP_DONE=0; shift ;;
-            --run)    MODE="run";   SKIP_DONE=0; shift ;;
-            --resume) MODE="resume";   SKIP_DONE=1; shift ;;
+            --check)   MODE="check";  SKIP_DONE=0; shift ;;
+            --run)     MODE="run";    SKIP_DONE=0; shift ;;
+            --resume)  MODE="resume"; SKIP_DONE=1; shift ;;
             -h|--help) usage; exit 0 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
@@ -69,14 +73,20 @@ _on_error() {
     local cmd="$2"
     if [[ "$_ERROR_REPORTED" -eq 0 ]]; then
         _ERROR_REPORTED=1
-        log_error "Failed at line ${line_no}: '${cmd}' (exit code: ${exit_code})"
-        log_error "Log file: $LOG_FILE"
+        if declare -F log_error >/dev/null 2>&1; then
+            log_error "Failed at line ${line_no}: '${cmd}' (exit code: ${exit_code})"
+            [[ -n "${LOG_FILE:-}" ]] && log_error "Log file: $LOG_FILE"
+        else
+            printf '[x] Failed at line %s: %s (exit code: %s)\n' "$line_no" "$cmd" "$exit_code" >&2
+        fi
     fi
     exit "$exit_code"
 }
 
 _on_exit() {
-    sudo_keepalive_stop
+    if declare -F sudo_keepalive_stop >/dev/null 2>&1; then
+        sudo_keepalive_stop
+    fi
 }
 
 trap '_on_error "$LINENO" "$BASH_COMMAND"' ERR
@@ -108,9 +118,9 @@ print_report() {
     printf '  HYPRSHELL CORE INSTALL SUMMARY\n'
     printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
 
-    printf '\n  Steps:'
+    printf '\n  Steps:\n'
     for step in "${STEPS[@]}"; do
-        if state_is_done "$step"; then
+        if step_is_done "$step"; then
             printf '    %s[✓]%s %s\n' "$c_green" "$c_reset" "$step"
         elif _in_skipped "$step"; then
             printf '    %s[→]%s %s (skipped — already done)\n' "$c_blue" "$c_reset" "$step"
@@ -124,9 +134,9 @@ print_report() {
     else
         printf '\n  Packages:   %s%d failed%s\n' "$c_red" "${#FAILED_PACKAGES[@]}" "$c_reset"
         for pkg in "${FAILED_PACKAGES[@]}"; do
-            printf "    - $pkg"
+            printf '    - %s\n' "$pkg"
         done
-        printf "\n  Retry with:\n    paru -S --needed ${FAILED_PACKAGES[*]}"
+        printf '\n  Retry with:\n    paru -S --needed %s\n' "${FAILED_PACKAGES[*]}"
     fi
 
     if [[ "${#FAILED_SERVICES[@]}" -eq 0 ]]; then
@@ -134,19 +144,19 @@ print_report() {
     else
         printf '\n  Services:   %s%d issue(s)%s\n' "$c_yellow" "${#FAILED_SERVICES[@]}" "$c_reset"
         for service in "${FAILED_SERVICES[@]}"; do
-            printf "    - $service"
+            printf '    - %s\n' "$service"
         done
     fi
 
-    printf "\n  Log file:   $LOG_FILE"
-    printf "\n  State file: $STATE_FILE"
-    if [[ -d "$BACKUP_DIR" ]]; then
-        printf "  Backups:    $BACKUP_DIR"
+    printf '\n  Log file:   %s\n' "$LOG_FILE"
+    printf '  State file: %s\n' "$STATE_FILE"
+    if [[ -d "${BACKUP_DIR:-}" ]]; then
+        printf '  Backups:    %s\n' "$BACKUP_DIR"
     fi
     if [[ -n "${RICE_DIR:-}" ]]; then
-        printf "  Rice dir:   $RICE_DIR"
+        printf '  Rice dir:   %s\n' "$RICE_DIR"
     fi
-    printf "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+    printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
     log_ok "Installation complete! Please reboot your system."
 
     if [[ -t 0 ]]; then
@@ -171,7 +181,9 @@ main() {
     printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
 
     if [[ "$MODE" == "check" ]]; then
-        module_preflight
+        if declare -F module_preflight >/dev/null 2>&1; then
+            module_preflight
+        fi
         log_ok "Check complete. No changes made."
         exit 0
     fi
@@ -179,7 +191,7 @@ main() {
     state_init
     sudo_keepalive_start
 
-    print_summary
+    print_report
 }
 
 # =============================================================================
