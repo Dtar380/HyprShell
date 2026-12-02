@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+
+# =============================================================================
+#  Rice Installer
+#  Usage:
+#   ./install           → full install (default: run mode)
+#   ./install --check   → preflight checks only, no changes
+#   ./install --run     → full install (explicit)
+#   ./install --resume  → resume from last successful phase
+# =============================================================================
+
+set -Eeuo pipefail
+
+# =============================================================================
+#  GLOBAL VARIABLES AND CONSTANTS
+# =============================================================================
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+export ROOT_DIR
+
+# =============================================================================
+#  ORCHESTRATOR LOGIC
+# =============================================================================
+usage() {
+    cat <<EOF
+Usage: ${0##*/} [-h] [--check | --run | --resume]
+
+  --check    Preflight checks only, no changes
+  --run      Full install (default)
+  --resume   Resume from last completed step
+  -h|--help  Show this help
+EOF
+}
+
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --check)  MODE="check"; SKIP_DONE=0; shift ;;
+            --run)    MODE="run";   SKIP_DONE=0; shift ;;
+            --resume) MODE="run";   SKIP_DONE=1; shift ;;
+            -h|--help) usage; exit 0 ;;
+            *)
+                printf 'Unknown option: %s\n' "$1" >&2
+                usage >&2
+                exit 1
+                ;;
+        esac
+    done
+}
+
+# =============================================================================
+#  MAIN
+# =============================================================================
+main() {
+    parse_args "$@"
+}
+
+# =============================================================================
+#  ENTRYPOINT
+# =============================================================================
+main "$@"
