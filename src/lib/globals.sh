@@ -47,6 +47,7 @@ readonly -a STEPS=(
     gpu_drivers
     zsh
     services
+    finalize
 )
 
 # Mutable run state

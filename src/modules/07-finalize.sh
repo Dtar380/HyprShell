@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# =============================================================================
+#  REPETITION LOGIC
+# =============================================================================
+# Check if globals was already loaded
+[[ -n "${_HYPRSHELL_SERVICES_LOADED:-}" ]] && return 0
+# Mark globals as loaded
+readonly _HYPRSHELL_SERVICES_LOADED=1
+
+# =============================================================================
+#  MAIN
+# =============================================================================
+module_finalize() {
+    if command -v xdg-user-dirs-update; then
+        log_info "Creating user directories..."
+        xdg-user-dirs-update
+        log_ok "User directories created."
+    else
+        log_warn "User directories couldn't be created"
+    fi
+
+    log_info "Cleaning up installer temp files"
+    rm -rf /tmp/paru-build-*
+    paru -Sc --noconfirm 2>/dev/null
+    sudo pacman -Sc --noconfirm 2>/dev/null
+    log_ok "Cleanup complete (user cache left intact)"
+
+    log_ok "Finalization complete."
+}
