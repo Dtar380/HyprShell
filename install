@@ -17,6 +17,8 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 export ROOT_DIR
 
+_ERROR_REPORTED=0
+
 # =============================================================================
 #  SOURCED FILES
 # =============================================================================
@@ -26,7 +28,7 @@ source "$ROOT_DIR/src/lib/state.sh"
 source "$ROOT_DIR/src/lib/sudo.sh"
 
 # =============================================================================
-#  ORCHESTRATOR LOGIC
+#  HELPER
 # =============================================================================
 usage() {
     cat <<EOF
@@ -39,12 +41,15 @@ Usage: ${0##*/} [-h] [--check | --run | --resume]
 EOF
 }
 
+# =============================================================================
+#  ARGUMENT PARSER
+# =============================================================================
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --check)  MODE="check"; SKIP_DONE=0; shift ;;
             --run)    MODE="run";   SKIP_DONE=0; shift ;;
-            --resume) MODE="run";   SKIP_DONE=1; shift ;;
+            --resume) MODE="resume";   SKIP_DONE=1; shift ;;
             -h|--help) usage; exit 0 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
@@ -56,10 +61,125 @@ parse_args() {
 }
 
 # =============================================================================
+#  TRAP: ERROR & CLEANUP
+# =============================================================================
+_on_error() {
+    local exit_code=$?
+    local line_no="$1"
+    local cmd="$2"
+    if [[ "$_ERROR_REPORTED" -eq 0 ]]; then
+        _ERROR_REPORTED=1
+        log_error "Failed at line ${line_no}: '${cmd}' (exit code: ${exit_code})"
+        log_error "Log file: $LOG_FILE"
+    fi
+    exit "$exit_code"
+}
+
+_on_exit() {
+    sudo_keepalive_stop
+}
+
+trap '_on_error "$LINENO" "$BASH_COMMAND"' ERR
+trap '_on_exit' EXIT
+
+# =============================================================================
+#  POST-INSTALL VERIFICATION REPORT
+# =============================================================================
+_in_skipped() {
+    local target="$1"
+    local item
+    for item in "${SKIPPED_MODULES[@]:-}"; do
+        [[ "$item" == "$target" ]] && return 0
+    done
+    return 1
+}
+
+print_report() {
+    local c_green="" c_blue="" c_red="" c_yellow="" c_reset=""
+    if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+        c_green=$'\e[32m'
+        c_blue=$'\e[34m'
+        c_red=$'\e[31m'
+        c_yellow=$'\e[33m'
+        c_reset=$'\e[0m'
+    fi
+
+    printf '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
+    printf '  HYPRSHELL CORE INSTALL SUMMARY\n'
+    printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
+
+    printf '\n  Steps:'
+    for step in "${STEPS[@]}"; do
+        if state_is_done "$step"; then
+            printf '    %s[✓]%s %s\n' "$c_green" "$c_reset" "$step"
+        elif _in_skipped "$step"; then
+            printf '    %s[→]%s %s (skipped — already done)\n' "$c_blue" "$c_reset" "$step"
+        else
+            printf '    %s[✗]%s %s (not completed)\n' "$c_red" "$c_reset" "$step"
+        fi
+    done
+
+    if [[ "${#FAILED_PACKAGES[@]}" -eq 0 ]]; then
+        printf '\n  Packages:   %sAll installed%s\n' "$c_green" "$c_reset"
+    else
+        printf '\n  Packages:   %s%d failed%s\n' "$c_red" "${#FAILED_PACKAGES[@]}" "$c_reset"
+        for pkg in "${FAILED_PACKAGES[@]}"; do
+            printf "    - $pkg"
+        done
+        printf "\n  Retry with:\n    paru -S --needed ${FAILED_PACKAGES[*]}"
+    fi
+
+    if [[ "${#FAILED_SERVICES[@]}" -eq 0 ]]; then
+        printf '\n  Services:   %sAll enabled%s\n' "$c_green" "$c_reset"
+    else
+        printf '\n  Services:   %s%d issue(s)%s\n' "$c_yellow" "${#FAILED_SERVICES[@]}" "$c_reset"
+        for service in "${FAILED_SERVICES[@]}"; do
+            printf "    - $service"
+        done
+    fi
+
+    printf "\n  Log file:   $LOG_FILE"
+    printf "\n  State file: $STATE_FILE"
+    if [[ -d "$BACKUP_DIR" ]]; then
+        printf "  Backups:    $BACKUP_DIR"
+    fi
+    if [[ -n "${RICE_DIR:-}" ]]; then
+        printf "  Rice dir:   $RICE_DIR"
+    fi
+    printf "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+    log_ok "Installation complete! Please reboot your system."
+
+    if [[ -t 0 ]]; then
+        local reboot_now
+        read -rp "  Reboot now? [y/N]: " reboot_now
+        if [[ "$reboot_now" =~ ^[Yy]$ ]]; then
+            sudo_keepalive_stop
+            # sudo reboot
+        fi
+    fi
+}
+
+# =============================================================================
 #  MAIN
 # =============================================================================
 main() {
     parse_args "$@"
+    log_init
+
+    printf '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
+    printf '  HyprShell Installer v%s — mode: %s\n' "$SCRIPT_VERSION" "${MODE^^}"
+    printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
+
+    if [[ "$MODE" == "check" ]]; then
+        module_preflight
+        log_ok "Check complete. No changes made."
+        exit 0
+    fi
+
+    state_init
+    sudo_keepalive_start
+
+    print_summary
 }
 
 # =============================================================================
