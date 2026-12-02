@@ -95,6 +95,7 @@ _load_modules() {
     local -a modules=(
         "$MODULES_DIR/01-preflight.sh"
         "$MODULES_DIR/02-base-system.sh"
+        "$MODULES_DIR/03-aur-helper.sh"
     )
 
     local mod
@@ -211,8 +212,9 @@ main() {
     state_init
     sudo_keepalive_start
 
-    run_step preflight module_preflight
+    run_step preflight   module_preflight
     run_step base_system module_base_system
+    run_setp aur_helper  module_aur_helper
 
     print_report
 }

@@ -11,7 +11,7 @@ set -Eeuo pipefail
 readonly _HYPRSHELL_MOD_BASE_SYSTEM_LOADED=1
 
 # =============================================================================
-#  HEADER DETECTOR
+#  HELPERS
 # =============================================================================
 _enable_multilib() {
     if grep -Eq '^[[:space:]]*\[multilib\][[:space:]]*$' /etc/pacman.conf; then
