@@ -92,15 +92,17 @@ trap '_on_exit' EXIT
 #  MODULES LOADER
 # =============================================================================
 _load_modules() {
-    local -a modules=(
-        "$MODULES_DIR/01-preflight.sh"
-        "$MODULES_DIR/02-base-system.sh"
-        "$MODULES_DIR/03-aur-helper.sh"
-    )
+    local i num step mod
+    for i in "${!STEPS[@]}"; do
+        num="$(printf '%02d' "$((i + 1))")"
+        step="${STEPS[$i]}"
+        mod="$MODULES_DIR/${num}-${step}.sh"
 
-    local mod
-    for mod in "${modules[@]}"; do
-        [[ -f "$mod" ]] || { log_error "Missing module: $mod"; return 1; }
+        [[ -f "$mod" ]] || {
+            log_error "Missing module: $mod"
+            return 1
+        }
+
         source "$mod"
     done
 }
@@ -186,6 +188,20 @@ print_report() {
 # =============================================================================
 #  MAIN
 # =============================================================================
+_run_steps() {
+    local step_id fn_name
+    for step_id in "${STEPS[@]}"; do
+        fn_name="module_${step_id}"
+
+        if ! declare -F "$fn_name" >/dev/null 2>&1; then
+            log_error "Function '$fn_name' for step '$step_id' is not defined"
+            exit 1
+        fi
+
+        run_step "$step_id" "$fn_name"
+    done
+}
+
 main() {
     parse_args "$@"
     log_init
@@ -212,9 +228,7 @@ main() {
     state_init
     sudo_keepalive_start
 
-    run_step preflight   module_preflight
-    run_step base_system module_base_system
-    run_step aur_helper  module_aur_helper
+    _run_steps
 
     print_report
 }
