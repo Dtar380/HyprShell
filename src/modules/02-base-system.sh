@@ -13,40 +13,59 @@ readonly _HYPRSHELL_MOD_BASE_SYSTEM_LOADED=1
 # =============================================================================
 #  HEADER DETECTOR
 # =============================================================================
+_enable_multilib() {
+    if grep -Eq '^[[:space:]]*\[multilib\][[:space:]]*$' /etc/pacman.conf; then
+        log_ok "multilib already enabled."
+        return 0
+    fi
+
+    if grep -Eq '^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$' /etc/pacman.conf; then
+        sudo sed -i -E '/^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$/{
+            s/^[[:space:]]*#[[:space:]]*(\[multilib\])/\1/
+            n
+            s/^[[:space:]]*#[[:space:]]*(Include[[:space:]]*=)/\1/
+        }' /etc/pacman.conf
+        log_ok "Enabled [multilib] in /etc/pacman.conf."
+    else
+        printf '\n[multilib]\nInclude = /etc/pacman.conf\n' | sudo tee -a /etc/pacman.conf >/dev/null
+        log_ok "Appended [multilib] to /etc/pacman.conf."
+    fi
+}
+
 _detect_header_pkgs() {
     local pkg base
     local -a found=()
-    for pkg in linux linux-lts linux-zen linux-hardened linux-rt linux-rt-lts; do
-        if pacman -Qq "$pkg" &>/dev/null; then found+=("${pkg}-headers"); fi
+    local -a kernels=(linux linux-lts linux-zen linux-hardened linux-rt linux-rt-lts)
+
+    for pkg in "${kernels[@]}"; do
+        if pacman -Qq "$pkg" &>/dev/null; then
+            found+=("${pkg}-headers")
+        fi
     done
 
-    if (( ${#found[@]} == 0 )) && [[ -r "/usr/lib/modules/$(uname -r)/pkgbase" ]]; then
+    if [[ "${#found[@]}" -eq 0 && -r "/usr/lib/modules/$(uname -r)/pkgbase" ]]; then
         base="$(< "/usr/lib/modules/$(uname -r)/pkgbase")"
-        found+=("${base}-headers")
+        [[ -n "$base" ]] && found+=("${base}-headers")
     fi
-    if (( ${#found[@]} )); then printf '%s\n' "${found[@]}"; fi
+
+    if [[ "${#found[@]}" -gt 0 ]]; then
+        printf '%s\n' "${found[@]}"
+    fi
 }
 
 # =============================================================================
 #  MAIN
 # =============================================================================
 module_base_system() {
+    _enable_multilib
+
     log_info "Updating system..."
     sudo pacman -Syu --noconfirm
     log_ok "System updated."
 
-    if ! grep -q "^\[multilib\]" /etc/pacman.conf; then
-        sudo sed -i '/\[multilib\]/{n;s/^#//}' /etc/pacman.conf
-        sudo sed -i 's/^#\(\[multilib\]\)/\1/' /etc/pacman.conf
-        sudo pacman -Syu --noconfirm
-        log_ok "multilib enabled."
-    else
-        log_ok "multilib already enabled."
-    fi
-
     log_info "Installing base dependencies..."
     local -a base_packages=(base-devel pciutils usbutils lshw git curl wget unzip vim rsync lua python jq)
-    local -a header_pkgs
+    local -a header_pkgs=()
     mapfile -t header_pkgs < <(_detect_header_pkgs)
 
     if (( ${#header_pkgs[@]} )); then
