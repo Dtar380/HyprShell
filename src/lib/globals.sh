@@ -6,9 +6,9 @@ set -Eeuo pipefail
 #  REPETITION LOGIC
 # =============================================================================
 # Check if globals was already loaded
-[[ -n "{_HYPRSHELL_CONSTANTS_LOADED:-}" ]] && return 0
+[[ -n "{_HYPRSHELL_GLOBALS_LOADED:-}" ]] && return 0
 # Mark globals as loaded
-readonly _HYPRSHELL_CONSTANTS_LOADED=1
+readonly _HYPRSHELL_GLOBALS_LOADED=1
 
 # =============================================================================
 #  GLOBAL VARIABLES AND CONSTANTS
