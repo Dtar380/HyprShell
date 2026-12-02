@@ -16,7 +16,7 @@ readonly _HYPRSHELL_MOD_PREFLIGHT_LOADED=1
 _preflight_check_arch() {
     if [[ ! -f /etc/arch-release ]]; then
         log_error "This installer targets Arch Linux (/etc/arch-release not found)."
-        return 1
+        return
     fi
     log_ok "Arch Linux detected."
 }
@@ -24,7 +24,7 @@ _preflight_check_arch() {
 _preflight_check_non_root() {
     if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
         log_error "Do not run ./install as root. Run as a regular user with sudo access."
-        return 1
+        return
     fi
     log_ok "Running as non-root user '$(id -un)'."
 }
@@ -32,11 +32,11 @@ _preflight_check_non_root() {
 _preflight_check_sudo() {
     if ! command -v sudo >/dev/null 2>&1; then
         log_error "'sudo' is required but not installed."
-        return 1
+        return
     fi
     if ! sudo -n true >/dev/null 2>&1 && ! sudo -v; then
         log_error "Unable to authenticate with sudo."
-        return 1
+        return
     fi
     log_ok "sudo access verified."
 }
@@ -59,7 +59,7 @@ _preflight_check_network() {
         log_ok "Network connectivity verified."
     else
         log_error "Unable to reach archlinux.org (check network connectivity)."
-        return 1
+        return
     fi
 }
 
@@ -67,7 +67,7 @@ _preflight_check_disk_space() {
     local min_mb="${MIN_DISK_MB:-8192}"
     local avail_kb avail_mb
     avail_kb="$(df -Pk / | awk 'NR==2 {print $4}')"
-    avail_mb=1 # $((avail_kb / 1024))
+    avail_mb=$((avail_kb / 1024))
 
     if [[ "$avail_mb" -lt "$min_mb" ]]; then
         log_error "Insufficient free space on /: ${avail_mb}MB available (need at least ${min_mb}MB)."

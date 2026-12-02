@@ -94,7 +94,9 @@ trap '_on_exit' EXIT
 _load_modules() {
     local -a modules=(
         "$MODULES_DIR/01-preflight.sh"
+        "$MODULES_DIR/02-base-system.sh"
     )
+
     local mod
     for mod in "${modules[@]}"; do
         [[ -f "$mod" ]] || { log_error "Missing module: $mod"; return 1; }
@@ -210,6 +212,7 @@ main() {
     sudo_keepalive_start
 
     run_step preflight module_preflight
+    run_step base_system module_base_system
 
     print_report
 }
