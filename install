@@ -89,26 +89,6 @@ trap '_on_error "$LINENO" "$BASH_COMMAND"' ERR
 trap '_on_exit' EXIT
 
 # =============================================================================
-#  MODULES LOADER
-# =============================================================================
-_load_modules() {
-    local i num step slug mod
-    for i in "${!STEPS[@]}"; do
-        num="$(printf '%02d' "$((i + 1))")"
-        step="${STEPS[$i]}"
-        slug="${step//_/-}"
-        mod="$MODULES_DIR/${num}-${slug}.sh"
-
-        [[ -f "$mod" ]] || {
-            log_error "Missing module: $mod"
-            return 1
-        }
-
-        source "$mod"
-    done
-}
-
-# =============================================================================
 #  POST-INSTALL VERIFICATION REPORT
 # =============================================================================
 _in_skipped() {
@@ -189,6 +169,23 @@ print_report() {
 # =============================================================================
 #  MAIN
 # =============================================================================
+_load_modules() {
+    local i num step slug mod
+    for i in "${!STEPS[@]}"; do
+        num="$(printf '%02d' "$((i + 1))")"
+        step="${STEPS[$i]}"
+        slug="${step//_/-}"
+        mod="$MODULES_DIR/${num}-${slug}.sh"
+
+        [[ -f "$mod" ]] || {
+            log_error "Missing module: $mod"
+            return 1
+        }
+
+        source "$mod"
+    done
+}
+
 _run_steps() {
     local step_id fn_name
     for step_id in "${STEPS[@]}"; do
