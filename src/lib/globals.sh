@@ -37,11 +37,11 @@ readonly SUDOERS_DROP="/etc/sudoers.d/hyprshell-installer"
 readonly UEBERZUGPP_BASE_SHA="f05dd64dfe95164c56079408d4e61b80b34f571f"
 
 # Requirements
-readonly MIN_DISK_MB=8192
+readonly MIN_DISK_MB=$((12*1024))
 
 # Steps
 readonly -a STEPS=(
-    one
+    preflight
 )
 
 # Mutable run state

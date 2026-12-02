@@ -22,13 +22,9 @@ _ERROR_REPORTED=0
 # =============================================================================
 #  SOURCED FILES
 # =============================================================================
-# shellcheck source=/dev/null
 source "$ROOT_DIR/src/lib/globals.sh"
-# shellcheck source=/dev/null
 source "$ROOT_DIR/src/lib/log.sh"
-# shellcheck source=/dev/null
 source "$ROOT_DIR/src/lib/state.sh"
-# shellcheck source=/dev/null
 source "$ROOT_DIR/src/lib/sudo.sh"
 
 # =============================================================================
@@ -91,6 +87,20 @@ _on_exit() {
 
 trap '_on_error "$LINENO" "$BASH_COMMAND"' ERR
 trap '_on_exit' EXIT
+
+# =============================================================================
+#  MODULES LOADER
+# =============================================================================
+_load_modules() {
+    local -a modules=(
+        "$MODULES_DIR/01-preflight.sh"
+    )
+    local mod
+    for mod in "${modules[@]}"; do
+        [[ -f "$mod" ]] || { log_error "Missing module: $mod"; return 1; }
+        source "$mod"
+    done
+}
 
 # =============================================================================
 #  POST-INSTALL VERIFICATION REPORT
@@ -164,6 +174,7 @@ print_report() {
         read -rp "  Reboot now? [y/N]: " reboot_now
         if [[ "$reboot_now" =~ ^[Yy]$ ]]; then
             sudo_keepalive_stop
+            printf '\n Rebooting ...\n'
             # sudo reboot
         fi
     fi
@@ -180,6 +191,13 @@ main() {
     printf '  HyprShell Installer v%s — mode: %s\n' "$SCRIPT_VERSION" "${MODE^^}"
     printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'
 
+    _load_modules
+
+    if [[ "$MODE" == "resume" ]] && [[ ! -f "$STATE_FILE" ]]; then
+        log_warn "No state file found at $STATE_FILE. Starting fresh."
+        MODE="run"
+    fi
+
     if [[ "$MODE" == "check" ]]; then
         if declare -F module_preflight >/dev/null 2>&1; then
             module_preflight
@@ -190,6 +208,8 @@ main() {
 
     state_init
     sudo_keepalive_start
+
+    run_step preflight module_preflight
 
     print_report
 }

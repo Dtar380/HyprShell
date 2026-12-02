@@ -42,7 +42,7 @@ _log() {
         *)     symbol="[*]"; color="" ;;
     esac
 
-    if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+    if [[ -z "${NO_COLOR:-}" && -w /dev/tty ]]; then
         printf '%s%s %s%s\n' "$color" "$symbol" "$*" "$reset"
     else
         printf '%s %s\n' "$symbol" "$*"
