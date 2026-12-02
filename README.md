@@ -12,14 +12,14 @@
 <!-- omit in toc -->
 ## :bookmark_tabs: **Table of Contents**
 
-- [:blue\_heart: **Main Feautures**](#blue_heart-main-feautures)
+- [:blue\_heart: **Main Features**](#blue_heart-main-features)
 - [:arrow\_down: **Installation**](#arrow_down-installation)
 - [:memo:  **Working On**](#memo--working-on)
 - [:open\_file\_folder: **Known Issues**](#open_file_folder-known-issues)
 - [:scroll: **License**](#scroll-license)
 - [:money\_with\_wings: **Sponsorship**](#money_with_wings-sponsorship)
 
-## :blue_heart: **Main Feautures**
+## :blue_heart: **Main Features**
 
 - **Full configuration of all applications**
 - **Quickshell widgets and tools**
@@ -29,7 +29,7 @@
 
 ## :arrow_down: **Installation**
 
-**Prequisites**:
+**Prerequisites**:
 - Arch Linux freshly installed with a non root user.
 - Internet connection on the system.
 - Git.
