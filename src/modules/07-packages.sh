@@ -47,15 +47,10 @@ _pkg_collect_list() {
         return 0
     fi
 
-    local file base line
+    local file line
     for file in "${files[@]}"; do
-        base="${file##*/}"
         while IFS= read -r line; do
-            if [[ "$base" == aur* || "$base" == *-aur.txt ]]; then
-                _aur_pkgs_ref+=("$line")
-            else
-                _repo_pkgs_ref+=("$line")
-            fi
+            pkgs_ref+=("$line")
         done < <(_pkg_read_file "$file")
     done
 }

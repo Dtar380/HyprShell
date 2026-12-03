@@ -1,0 +1,18 @@
+#==============================================================================
+# Utilities and Tools
+#==============================================================================
+grim                          # Screenshot utility
+slurp                         # Region selector for screenshots
+hyprpicker                    # color picker
+wl-clipboard                  # clipboard utilities for Wayland (terminal copy/paste)
+cliphist                      # clipboard history manager (requires wl-clipboard)
+fzf                           # fuzzy finder for the terminal
+fd                            # file searcher
+lsd                           # modern ls replacement with colors and icons
+bat                           # enhanced cat with syntax highlighting and line numbers
+zoxide                        # smart and fast directory navigation
+ripgrep                       # fast text search in files
+libnotify                     # Provides notify-send — used by rice scripts for popups
+pamixer                       # PipeWire/PulseAudio volume control from CLI and scripts
+cava                          # Music bar viewer
+qalc                          # Calculator in the terminal

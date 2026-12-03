@@ -1,0 +1,29 @@
+#==============================================================================
+# File explorer
+#==============================================================================
+yazi                          # terminal-based file manager
+ueberzugpp                    # Image rendering backend for Yazi
+poppler-glib                  # Compat for ueberzugpp
+openslide                     # Compat for ueberzugpp
+poppler                       # PDF previews on Yazi
+7zip                          # Zip tool, helps viewing inside a Zip file on Yazi
+resvg                         # SVG previews on Yazi
+
+#==============================================================================
+# Multimedia
+#==============================================================================
+mpv                           # video and audio player
+playerctl                     # control media players from the terminal
+ffmpeg                        # Video and audio manipulation library
+imagemagick                   # Image manipulation library
+
+#==============================================================================
+# Editors and mail
+#==============================================================================
+neovim                        # modern text editor, an improved version of Vim
+neomutt                       # terminal-based email client
+
+#==============================================================================
+# Browser
+#==============================================================================
+zen-browser-bin               # minimalistic browser (Wayland compatible)

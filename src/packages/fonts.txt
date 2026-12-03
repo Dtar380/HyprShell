@@ -1,0 +1,10 @@
+#==============================================================================
+# Fonts
+#==============================================================================
+ttf-jetbrains-mono-nerd       # Nerd Font with icons for terminal and widgets
+ttf-nerd-fonts-symbols        # Fallback icon font
+ttf-font-awesome              # icon fonts for apps and widgets
+ttf-material-symbols-variable # Material Symbols icon font (used by MaterialSymbol.qml)
+noto-fonts                    # general-purpose font family
+noto-fonts-emoji              # emoji support for terminal and apps
+noto-fonts-cjk                # CJK character support (Chinese, Japanese, Korean)

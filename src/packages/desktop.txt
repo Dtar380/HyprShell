@@ -1,0 +1,31 @@
+#==============================================================================
+# Wayland compositor and session
+#==============================================================================
+hyprland                      # Wayland compositor (main graphical environment)
+xdg-desktop-portal            # portal support for sandboxed apps (Flatpak, etc.)
+xdg-desktop-portal-hyprland   # Hyprland-specific integration for XDG portals
+xdg-desktop-portal-gtk        # GTK environment integration for XDG portals
+xdg-user-dirs                 # Tool to properly register User directories
+xdg-utils                     # Standard desktop utilities
+hyprcursor                    # Hyprland cursor theming
+hypridle                      # manages idle behavior, screen locking, and suspend
+hyprsunset                    # Blue light filter for hyprland
+quickshell                    # Wayland QT shell toolkit
+awww                          # wallpaper engine
+
+#==============================================================================
+# Login/display manager
+#==============================================================================
+greetd                        # Login manager
+greetd-tuigreet               # TUI greeter as fallback
+
+#==============================================================================
+# Qt app support
+#==============================================================================
+qt5ct                         # Qt5 theme/font/icon configuration tool
+qt6ct                         # Qt6 theme/font/icon configuration tool
+qt6-5compat                   # Qt6 compatibility with Qt5
+qt6-multimedia                # Qt6 multimedia player
+qt6-imageformats              # Qt6 image format handler
+qt6-shadertools               # Qt6 compile custom shaders
+qt6-svg                       # Qt6 svg support

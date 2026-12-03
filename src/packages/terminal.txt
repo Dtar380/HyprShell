@@ -1,0 +1,7 @@
+#==============================================================================
+# Terminal, multiplexer, and prompt
+#==============================================================================
+alacritty                     # GPU-accelerated terminal emulator
+tmux                          # Terminal multiplexer
+fastfetch                     # system information tool similar to neofetch
+oh-my-posh                    # customizable and advanced shell prompt
