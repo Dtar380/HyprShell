@@ -17,5 +17,5 @@ jobs:
             - name: Issue Automation
               uses: Dtar380/AutomaticIssue@v2.0.0
               with:
-                  token: ${{ secrets.GH_API_TOKEN }}
+                  token: ${{ secrets.GITHUB_TOKEN }}
                   repo: ${{ github.repository }}
