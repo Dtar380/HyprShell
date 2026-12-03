@@ -15,16 +15,15 @@ readonly _HYPRSHELL_PACKAGES_LOADED=1
 # =============================================================================
 _pkg_read_file() {
     local file="$1"
-    [[ -f file ]] || return 0
+    [[ -f "$file" ]] || return 0
 
     awk '
-        {
+    {
             sub(/#.*/, "", $0)
             gsub(/^[[:space:]]+|[[:space:]]+$/, "", $0)
             if (length($0) > 0) print $0
         }
-    '
-    "$file"
+    ' "$file"
 }
 
 _pkg_collect_list() {

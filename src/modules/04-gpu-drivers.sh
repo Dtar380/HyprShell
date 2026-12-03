@@ -72,7 +72,7 @@ _gpu_confirmation() {
     if [[ ! -t 0 ]]; then
         return 0
     fi
-    local reply
+    local reply="Y"
     read -rp "$prompt" reply
     [[ ! "$reply" =~ ^[Nn]$ ]]
 }
@@ -94,11 +94,11 @@ module_gpu_drivers() {
 
     if [[ "${#all_gpus[@]}" -eq 0 ]]; then
         log_warn "No GPU hardware detected via lspci."
-        local fallback_confirm
+        local fallback_confirm="Y"
         if [[ -t 0 ]]; then
             read -rp "  Continue with generic Mesa fallback? [Y/n]: " fallback_confirm
         fi
-        if [[ ! "$fallback_confirm" =~ ^[Yy]$ ]]; then
+        if [[ ! "$fallback_confirm" =~ ^[Nn]$ ]]; then
             log_error "GPU detection failed and user chose not to continue."
             return 1
         fi

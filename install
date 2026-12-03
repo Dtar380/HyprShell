@@ -156,7 +156,7 @@ print_report() {
     log_ok "Installation complete! Please reboot your system."
 
     if [[ -t 0 ]]; then
-        local reboot_now
+        local reboot_now="N"
         read -rp "  Reboot now? [y/N]: " reboot_now
         if [[ "$reboot_now" =~ ^[Yy]$ ]]; then
             sudo_keepalive_stop
