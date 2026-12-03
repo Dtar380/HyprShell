@@ -15,4 +15,4 @@ ripgrep                       # fast text search in files
 libnotify                     # Provides notify-send — used by rice scripts for popups
 pamixer                       # PipeWire/PulseAudio volume control from CLI and scripts
 cava                          # Music bar viewer
-qalc                          # Calculator in the terminal
+libqalculate                  # Calculator in the terminal

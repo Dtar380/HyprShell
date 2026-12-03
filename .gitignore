@@ -29,4 +29,7 @@ docs/_templates/generated/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Release and CI junk
 .release/
+ci-logs/
