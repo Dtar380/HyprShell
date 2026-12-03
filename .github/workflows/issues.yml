@@ -1,21 +1,22 @@
 name: Automate Issues
 
 on:
-    issues:
-        types: [opened]
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
 
 jobs:
-    automated-issue:
-        runs-on: ubuntu-latest
+  test-issue-automation:
+    runs-on: ubuntu-latest
 
-        steps:
-            # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-            - name: Checkout Code
-              uses: actions/checkout@v5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
 
-            # SetUp python
-            - name: Issue Automation
-              uses: Dtar380/AutomaticIssue@v2.0.0
-              with:
-                  token: ${{ secrets.GITHUB_TOKEN }}
-                  repo: ${{ github.repository }}
+      - name: Issue Automation
+        uses: Dtar380/AutomaticIssue@v3.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          repo: ${{ github.repository }}
