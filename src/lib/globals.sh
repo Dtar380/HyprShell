@@ -48,6 +48,7 @@ readonly -a STEPS=(
     zsh
     services
     finalize
+    packages
 )
 
 # Mutable run state

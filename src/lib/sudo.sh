@@ -5,9 +5,9 @@ set -Eeuo pipefail
 # =============================================================================
 #  REPETITION LOGIC
 # =============================================================================
-# Check if globals was already loaded
+# Check if sduo was already loaded
 [[ -n "${_HYPRSHELL_SUDO_LOADED:-}" ]] && return 0
-# Mark globals as loaded
+# Mark sduo as loaded
 readonly _HYPRSHELL_SUDO_LOADED=1
 
 # =============================================================================

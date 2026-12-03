@@ -5,9 +5,9 @@ set -Eeuo pipefail
 # =============================================================================
 #  REPETITION LOGIC
 # =============================================================================
-# Check if globals was already loaded
+# Check if aur helper was already loaded
 [[ -n "${_HYPRSHELL_MOD_AUR_HELPER_LOADED:-}" ]] && return 0
-# Mark globals as loaded
+# Mark aur helper as loaded
 readonly _HYPRSHELL_MOD_AUR_HELPER_LOADED=1
 
 # =============================================================================

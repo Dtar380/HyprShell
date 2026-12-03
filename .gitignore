@@ -29,3 +29,4 @@ docs/_templates/generated/
 .DS_Store
 Thumbs.db
 .vscode/
+.release/

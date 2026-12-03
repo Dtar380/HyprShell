@@ -5,9 +5,9 @@ set -Eeuo pipefail
 # =============================================================================
 #  REPETITION LOGIC
 # =============================================================================
-# Check if globals was already loaded
+# Check if finalize was already loaded
 [[ -n "${_HYPRSHELL_FINALIZE_LOADED:-}" ]] && return 0
-# Mark globals as loaded
+# Mark finalize as loaded
 readonly _HYPRSHELL_FINALIZE_LOADED=1
 
 # =============================================================================

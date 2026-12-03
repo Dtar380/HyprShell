@@ -5,9 +5,9 @@ set -Eeuo pipefail
 # =============================================================================
 #  REPETITION LOGIC
 # =============================================================================
-# Check if globals was already loaded
+# Check if zsh was already loaded
 [[ -n "${_HYPRSHELL_ZSH_LOADED:-}" ]] && return 0
-# Mark globals as loaded
+# Mark zsh as loaded
 readonly _HYPRSHELL_ZSH_LOADED=1
 
 # =============================================================================

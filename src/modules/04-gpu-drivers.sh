@@ -5,9 +5,9 @@ set -Eeuo pipefail
 # =============================================================================
 #  REPETITION LOGIC
 # =============================================================================
-# Check if globals was already loaded
+# Check if gpu drivers was already loaded
 [[ -n "${_HYPRSHELL_MOD_GPU_DRIVERS_LOADED:-}" ]] && return 0
-# Mark globals as loaded
+# Mark gpu drivers as loaded
 readonly _HYPRSHELL_MOD_GPU_DRIVERS_LOADED=1
 
 # =============================================================================

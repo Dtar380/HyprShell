@@ -5,9 +5,9 @@ set -Eeuo pipefail
 # =============================================================================
 #  REPETITION LOGIC
 # =============================================================================
-# Check if globals was already loaded
+# Check if services was already loaded
 [[ -n "${_HYPRSHELL_SERVICES_LOADED:-}" ]] && return 0
-# Mark globals as loaded
+# Mark services as loaded
 readonly _HYPRSHELL_SERVICES_LOADED=1
 
 # =============================================================================

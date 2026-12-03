@@ -5,9 +5,9 @@ set -Eeuo pipefail
 # =============================================================================
 #  REPETITION LOGIC
 # =============================================================================
-# Check if globals was already loaded
+# Check if log was already loaded
 [[ -n "${_HYPRSHELL_LOG_LOADED:-}" ]] && return 0
-# Mark globals as loaded
+# Maif log as loaded
 readonly _HYPRSHELL_LOG_LOADED=1
 
 # =============================================================================
