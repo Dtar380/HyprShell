@@ -28,7 +28,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space
-        if: ${{ !env.ACT }}
         run: sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet
       - name: Run installer in Arch container
         run: |

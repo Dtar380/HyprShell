@@ -98,7 +98,7 @@ module_gpu_drivers() {
         if [[ -t 0 ]]; then
             read -rp "  Continue with generic Mesa fallback? [Y/n]: " fallback_confirm
         fi
-        if [[ ! "$fallback_confirm" =~ ^[Nn]$ ]]; then
+        if [[ ! "$fallback_confirm" =~ ^[Yy]$ ]]; then
             log_error "GPU detection failed and user chose not to continue."
             return 1
         fi
