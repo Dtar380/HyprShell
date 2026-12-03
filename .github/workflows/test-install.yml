@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths:
+      - "src/**"
+      - "install"
   schedule:
     - cron: "0 6 * * 1"   # weekly: catches AUR / package rot even without commits
   workflow_dispatch:
