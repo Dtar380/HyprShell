@@ -44,7 +44,7 @@ _apply_pkg_patches() {
         return 1
     fi
 
-    if [[ "${#BUILD_DEPS[@]}" -gt 0 ]] || [[ -n "$BUILD_DEPS" ]]; then
+    if [[ -n "${BUILD_DEPS:-}" ]]; then
         local -a deps_arr=()
         read -r -a deps_arr <<<"$BUILD_DEPS"
         if [[ "${#deps_arr[@]}" -gt 0 ]]; then
