@@ -69,7 +69,7 @@ module_patches() {
         return 0
     fi
 
-    local -a pkg_dirs()
+    local -a pkg_dirs=()
     shopt -s nullglob
     pkg_dirs=("$PATCHES_DIR"/*/)
     shopt -u nullglob
