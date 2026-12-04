@@ -14,7 +14,7 @@ readonly _HYPRSHELL_GLOBALS_LOADED=1
 #  GLOBAL VARIABLES AND CONSTANTS
 # =============================================================================
 # Version and time
-readonly SCRIPT_VERSION="0.0.1"
+readonly SCRIPT_VERSION="0.0.2"
 readonly _RUN_TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 
 # Runtime Paths
