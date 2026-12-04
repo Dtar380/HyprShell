@@ -34,28 +34,48 @@ _apply_pkg_patches() {
         source "$meta_file"
     fi
 
-    local build_dir
+    local build_dir=""
     build_dir="$(mktemp -d "/tmp/hyprshell-patch-${pkg_name}.XXXXXX")"
-    trap 'rm -rf "$build_dir"' RETURN
+    trap '[[ -n "${build_dir:-}" ]] && rm -rf "$build_dir"' RETURN
 
     log_info "Cloning $pkg_name from $REPO_URL..."
     git clone "$REPO_URL" "$build_dir/$pkg_name"
 
-    pushd "$build_dir/$pkg_name" >/dev/null
-    if [[ -n "$BASE_SHA" ]]; then
-        log_info "Checking out base commit $BASE_SHA..."
-        git checkout --detach "$BASE_SHA"
-    fi
+    (
+        cd "$build_dir/$pkg_name"
 
-    local patch_file
-    for patch_file in "${patch_files[@]}"; do
-        log_info "Applying patch: ${patch_file##*/}"
-        git apply --verbose "$patch_file"
-    done
+        if [[ -n "$BASE_SHA" ]]; then
+            log_info "Checking out base commit $BASE_SHA..."
+            git checkout --detach "$BASE_SHA"
+        fi
 
-    log_info "Building and installing patched $pkg_name..."
-    makepkg -si --noconfirm --needed
-    popd >/dev/null
+        local patch_file
+        for patch_file in "${patch_files[@]}"; do
+            log_info "Applying patch: ${patch_file##*/}"
+            git apply --verbose "$patch_file"
+        done
+
+        if [[ -f PKGBUILD ]]; then
+            if command -v paru >/dev/null 2>&1; then
+                local -a deps=()
+                mapfile -t deps < <(
+                    makepkg --printsrcinfo \
+                        | awk -F' = ' '/^[[:space:]]*(depends|makedepends) = / {print $2}' \
+                        | awk '{print $1}' \
+                        | sort -u
+                )
+                if [[ "${#deps[@]}" -gt 0 ]]; then
+                    paru -S --asdeps --needed --noconfirm "${deps[@]}"
+                fi
+            fi
+
+            log_info "Building and installing patched $pkg_name..."
+            makepkg -si --noconfirm --needed
+        else
+            log_warn "No PKGBUILD found in $build_dir/$pkg_name; skipping makepkg."
+            return 1
+        fi
+    )
 
     log_ok "Patched $pkg_name installed."
 }
