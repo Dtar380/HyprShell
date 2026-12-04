@@ -33,9 +33,6 @@ readonly MODULES_DIR="$ROOT_DIR/src/modules"
 readonly SUDO_KEEPALIVE_PID_FILE="/run/user/$(id -u)/hyprshell_sudo_keepalive.pid"
 readonly SUDOERS_DROP="/etc/sudoers.d/hyprshell-installer"
 
-# Patches Hashes
-readonly UEBERZUGPP_BASE_SHA="f05dd64dfe95164c56079408d4e61b80b34f571f"
-
 # Requirements
 readonly MIN_DISK_MB=$((12*1024))
 
@@ -48,6 +45,7 @@ readonly -a STEPS=(
     zsh
     services
     packages
+    patches
     finalize
 )
 

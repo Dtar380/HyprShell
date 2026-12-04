@@ -1,0 +1,269 @@
+From f05dd64dfe95164c56079408d4e61b80b34f571f Mon Sep 17 00:00:00 2001
+From: Thiago-Morais <thiolimor@gmail.com>
+Date: Tue, 10 Nov 2026 12:30:36 +0000
+Subject: [PATCH] fix(wayland): show images at their exact size with fractional
+ scaling
+
+Images are sized in physical pixels, but the surface used wl_output's
+integer scale as its buffer scale. With fractional scaling that integer
+is rounded up (1.6 becomes 2), so images were shown at 1.6/2 = 0.8 of
+their intended size.
+
+Bind wp_viewporter and, when the compositor backend reports the exact
+output scale (hyprland, sway, niri), keep the buffer at scale 1 and set
+the viewport destination to the image size divided by that scale. Fall
+back to the integer buffer scale otherwise.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01APrZCoNSHYXfV4XgFXEocm
+---
+ CMakeLists.txt                           |  4 ++++
+ src/canvas/wayland/config.hpp            |  3 +++
+ src/canvas/wayland/config/hyprland.cpp   |  5 +++++
+ src/canvas/wayland/config/hyprland.hpp   |  1 +
+ src/canvas/wayland/config/niri.cpp       |  5 +++++
+ src/canvas/wayland/config/niri.hpp       |  1 +
+ src/canvas/wayland/config/sway.cpp       |  5 +++++
+ src/canvas/wayland/config/sway.hpp       |  1 +
+ src/canvas/wayland/wayland.cpp           |  7 +++++++
+ src/canvas/wayland/wayland.hpp           |  2 ++
+ src/canvas/wayland/window/waylandshm.cpp | 26 +++++++++++++++++++++++-
+ src/canvas/wayland/window/waylandshm.hpp |  2 ++
+ 12 files changed, 61 insertions(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 4ce96d9..7f14c14 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -153,6 +153,10 @@ if(ENABLE_WAYLAND)
+     UEBERZUG_SOURCES PROTOCOL
+     "${WaylandProtocols_DATADIR}/stable/xdg-shell/xdg-shell.xml" BASENAME
+     "xdg-shell")
++  ecm_add_wayland_client_protocol(
++    UEBERZUG_SOURCES PROTOCOL
++    "${WaylandProtocols_DATADIR}/stable/viewporter/viewporter.xml" BASENAME
++    "viewporter")
+ 
+   list(
+     APPEND
+diff --git a/src/canvas/wayland/config.hpp b/src/canvas/wayland/config.hpp
+index 77a0d59..894c619 100644
+--- a/src/canvas/wayland/config.hpp
++++ b/src/canvas/wayland/config.hpp
+@@ -19,6 +19,7 @@
+ 
+ #include <cmath>
+ #include <memory>
++#include <optional>
+ #include <string>
+ #include <string_view>
+ 
+@@ -50,6 +51,8 @@ class WaylandConfig
+     virtual auto get_focused_output_name() -> std::string = 0;
+     virtual auto get_window_info() -> struct WaylandWindowGeometry = 0;
+     virtual auto is_dummy() -> bool { return false; }
++    // exact (possibly fractional) scale of the focused output, if the compositor reports it
++    virtual auto get_output_scale() -> std::optional<float> { return std::nullopt; }
+     virtual void initial_setup(std::string_view appid) = 0;
+     virtual void move_window(std::string_view appid, int xcoord, int ycoord) = 0;
+ };
+diff --git a/src/canvas/wayland/config/hyprland.cpp b/src/canvas/wayland/config/hyprland.cpp
+index 0cae3a2..1584879 100644
+--- a/src/canvas/wayland/config/hyprland.cpp
++++ b/src/canvas/wayland/config/hyprland.cpp
+@@ -184,3 +184,8 @@ void HyprlandSocket::move_window(const std::string_view appid, int xcoord, int y
+     }
+     request(payload);
+ }
++
++auto HyprlandSocket::get_output_scale() -> std::optional<float>
++{
++    return output_scale;
++}
+diff --git a/src/canvas/wayland/config/hyprland.hpp b/src/canvas/wayland/config/hyprland.hpp
+index 21ce704..e46466e 100644
+--- a/src/canvas/wayland/config/hyprland.hpp
++++ b/src/canvas/wayland/config/hyprland.hpp
+@@ -30,6 +30,7 @@ class HyprlandSocket : public WaylandConfig
+ 
+     auto get_window_info() -> struct WaylandWindowGeometry override;
+     auto get_focused_output_name() -> std::string override;
++    auto get_output_scale() -> std::optional<float> override;
+     void initial_setup(std::string_view appid) override;
+     void move_window(std::string_view appid, int xcoord, int ycoord) override;
+ 
+diff --git a/src/canvas/wayland/config/niri.cpp b/src/canvas/wayland/config/niri.cpp
+index ec40980..afdf86c 100644
+--- a/src/canvas/wayland/config/niri.cpp
++++ b/src/canvas/wayland/config/niri.cpp
+@@ -268,3 +268,8 @@ void NiriSocket::set_active_output_info()
+         .name = output.at("name").get<std::string>(),
+     };
+ }
++
++auto NiriSocket::get_output_scale() -> std::optional<float>
++{
++    return output_info.scale;
++}
+diff --git a/src/canvas/wayland/config/niri.hpp b/src/canvas/wayland/config/niri.hpp
+index dbccc35..6e0603a 100644
+--- a/src/canvas/wayland/config/niri.hpp
++++ b/src/canvas/wayland/config/niri.hpp
+@@ -43,6 +43,7 @@ class NiriSocket : public WaylandConfig
+     ~NiriSocket() override = default;
+ 
+     auto get_focused_output_name() -> std::string override;
++    auto get_output_scale() -> std::optional<float> override;
+     auto get_window_info() -> struct WaylandWindowGeometry override;
+     void initial_setup(std::string_view appid) override;
+     void move_window(std::string_view appid, int xcoord, int ycoord) override;
+diff --git a/src/canvas/wayland/config/sway.cpp b/src/canvas/wayland/config/sway.cpp
+index 18ad74f..6bd1517 100644
+--- a/src/canvas/wayland/config/sway.cpp
++++ b/src/canvas/wayland/config/sway.cpp
+@@ -178,3 +178,8 @@ void SwaySocket::ipc_command(const std::string_view payload) const
+ {
+     std::ignore = ipc_message(IPC_COMMAND, payload);
+ }
++
++auto SwaySocket::get_output_scale() -> std::optional<float>
++{
++    return output_info.scale;
++}
+diff --git a/src/canvas/wayland/config/sway.hpp b/src/canvas/wayland/config/sway.hpp
+index 9ac4d69..726d5f9 100644
+--- a/src/canvas/wayland/config/sway.hpp
++++ b/src/canvas/wayland/config/sway.hpp
+@@ -39,6 +39,7 @@ class SwaySocket : public WaylandConfig
+     ~SwaySocket() override = default;
+ 
+     auto get_focused_output_name() -> std::string override;
++    auto get_output_scale() -> std::optional<float> override;
+     auto get_window_info() -> struct WaylandWindowGeometry override;
+     void initial_setup(std::string_view appid) override;
+     void move_window(std::string_view appid, int xcoord, int ycoord) override;
+diff --git a/src/canvas/wayland/wayland.cpp b/src/canvas/wayland/wayland.cpp
+index 9e2a642..af00bcb 100644
+--- a/src/canvas/wayland/wayland.cpp
++++ b/src/canvas/wayland/wayland.cpp
+@@ -64,6 +64,10 @@ void WaylandCanvas::registry_handle_global(void *data, wl_registry *registry, ui
+         canvas->xdg_base =
+             static_cast<struct xdg_wm_base *>(wl_registry_bind(registry, name, &xdg_wm_base_interface, xdg_base_ver));
+         xdg_wm_base_add_listener(canvas->xdg_base, &xdg_wm_base_listener, canvas);
++    } else if (interface_str == wp_viewporter_interface.name) {
++        const uint32_t viewporter_ver = 1;
++        canvas->viewporter = static_cast<struct wp_viewporter *>(
++            wl_registry_bind(registry, name, &wp_viewporter_interface, viewporter_ver));
+     } else if (interface_str == wl_output_interface.name) {
+         auto *output =
+             static_cast<struct wl_output *>(wl_registry_bind(registry, name, &wl_output_interface, output_ver));
+@@ -153,6 +157,9 @@ WaylandCanvas::~WaylandCanvas()
+     egl.reset();
+ #endif
+ 
++    if (viewporter != nullptr) {
++        wp_viewporter_destroy(viewporter);
++    }
+     if (wl_shm != nullptr) {
+         wl_shm_destroy(wl_shm);
+     }
+diff --git a/src/canvas/wayland/wayland.hpp b/src/canvas/wayland/wayland.hpp
+index e2016df..6f96603 100644
+--- a/src/canvas/wayland/wayland.hpp
++++ b/src/canvas/wayland/wayland.hpp
+@@ -20,6 +20,7 @@
+ #include "canvas.hpp"
+ #include "config.hpp"
+ #include "flags.hpp"
++#include "wayland-viewporter-client-protocol.h"
+ #include "wayland-xdg-shell-client-protocol.h"
+ #include "window/waylandwindow.hpp"
+ 
+@@ -57,6 +58,7 @@ class WaylandCanvas : public Canvas
+     struct wl_compositor *compositor = nullptr;
+     struct wl_shm *wl_shm = nullptr;
+     struct xdg_wm_base *xdg_base = nullptr;
++    struct wp_viewporter *viewporter = nullptr;
+ 
+     std::pair<std::string, int32_t> output_pair;
+     std::unordered_map<std::string, int32_t> output_info;
+diff --git a/src/canvas/wayland/window/waylandshm.cpp b/src/canvas/wayland/window/waylandshm.cpp
+index 1ee5994..36c5920 100644
+--- a/src/canvas/wayland/window/waylandshm.cpp
++++ b/src/canvas/wayland/window/waylandshm.cpp
+@@ -19,6 +19,8 @@
+ #include "shm.hpp"
+ #include "util.hpp"
+ 
++#include <algorithm>
++
+ #include <fmt/format.h>
+ 
+ constexpr int id_len = 10;
+@@ -68,6 +70,9 @@ WaylandShmWindow::WaylandShmWindow(WaylandCanvas *canvas, std::unique_ptr<Image>
+       appid(fmt::format("ueberzugpp_{}", util::generate_random_string(id_len))),
+       xdg_agg(xdg_agg)
+ {
++    if (canvas->viewporter != nullptr) {
++        viewport = wp_viewporter_get_viewport(canvas->viewporter, surface);
++    }
+     config->initial_setup(appid);
+     xdg_setup();
+     output_scale = canvas->output_info.at(config->get_focused_output_name());
+@@ -112,7 +117,7 @@ void WaylandShmWindow::wl_draw(int32_t scale_factor)
+ {
+     std::memcpy(shm->pool_data, image->data(), image->size());
+     wl_surface_attach(surface, shm->buffer, 0, 0);
+-    wl_surface_set_buffer_scale(surface, scale_factor);
++    set_surface_scale(scale_factor);
+     wl_surface_commit(surface);
+     move_window();
+ }
+@@ -153,8 +158,27 @@ void WaylandShmWindow::delete_xdg_structs()
+     }
+ }
+ 
++void WaylandShmWindow::set_surface_scale(int32_t scale_factor)
++{
++    // images are sized in physical pixels and an integer buffer scale rounds fractional
++    // scales up (1.6 -> 2), so let the viewport map the buffer to its exact logical size
++    const auto output_scale = config->get_output_scale();
++    if (viewport == nullptr || !output_scale.has_value() || output_scale.value() <= 0.0F) {
++        wl_surface_set_buffer_scale(surface, scale_factor);
++        return;
++    }
++    const int logical_width = std::max(1, physical_to_logical(image->width(), output_scale.value()));
++    const int logical_height = std::max(1, physical_to_logical(image->height(), output_scale.value()));
++    wl_surface_set_buffer_scale(surface, 1);
++    wp_viewport_set_destination(viewport, logical_width, logical_height);
++}
++
+ void WaylandShmWindow::delete_wayland_structs()
+ {
++    if (viewport != nullptr) {
++        wp_viewport_destroy(viewport);
++        viewport = nullptr;
++    }
+     if (surface != nullptr) {
+         wl_surface_destroy(surface);
+         surface = nullptr;
+diff --git a/src/canvas/wayland/window/waylandshm.hpp b/src/canvas/wayland/window/waylandshm.hpp
+index f275c4c..edeeae3 100644
+--- a/src/canvas/wayland/window/waylandshm.hpp
++++ b/src/canvas/wayland/window/waylandshm.hpp
+@@ -56,6 +56,7 @@ class WaylandShmWindow : public WaylandWindow
+ 
+     struct xdg_wm_base *xdg_base = nullptr;
+     struct wl_surface *surface = nullptr;
++    struct wp_viewport *viewport = nullptr;
+     struct xdg_surface *xdg_surface = nullptr;
+     struct xdg_toplevel *xdg_toplevel = nullptr;
+     struct wl_callback *callback;
+@@ -67,6 +68,7 @@ class WaylandShmWindow : public WaylandWindow
+     void *this_ptr;
+ 
+     void move_window();
++    void set_surface_scale(int32_t scale_factor);
+     void xdg_setup();
+ 
+     void setup_listeners();
