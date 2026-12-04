@@ -32,10 +32,22 @@
 **Prerequisites**:
 - Arch Linux freshly installed with a non root user.
 - Internet connection on the system.
-- Git.
+- Git, curl, pacman and sudo.
+
+**Recomended instalation. Download release**:
+```shell
+# Download release zip file
+curl -LO https://github.com/Dtar380/HyprShell/releases/download/<version-tag>/<version-tag>-install.zip
+# Unzip and move into directory
+unzip <version-tag>-install.zip -d /tmp/HyprShell
+cd /tmp/HyprShell
+
+# Make the install script executable and execute it
+sudo chmod +x ./install
+./install --run
+```
 
 **Cloning the repo and running the install**:
-
 ```shell
 # Clone the repo
 git clone https://github.com/Dtar380/HyprShell.git /tmp/HyprShell
@@ -43,7 +55,7 @@ cd /tmp/HyprShell
 
 # Make the install script executable and execute it
 sudo chmod +x ./install
-./install
+./install --run
 ```
 
 > [!NOTE]
