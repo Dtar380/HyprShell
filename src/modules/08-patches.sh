@@ -13,57 +13,6 @@ readonly _HYPRSHELL_PATCHES_LOADED=1
 # =============================================================================
 #  HELPERS
 # =============================================================================
-_inject_patches_into_pkgbuild() {
-    local pkg_dir="$1"
-    local work_dir="$2"
-    shift 2
-    local -a patch_files=("$@")
-
-    local patch_file patch_name
-    for patch_file in "${patch_files[@]}"; do
-        patch_name="${patch_file##*/}"
-        cp -f "$patch_file" "$work_dir/$patch_name"
-    done
-
-    python3 - "$work_dir/PKGBUILD" "${patch_files[@]}" <<'PYEOF'
-import sys
-from pathlib import Path
-
-pkgbuild_path = Path(sys.argv[1])
-patch_names = [Path(p).name for p in sys.argv[2:]]
-content = pkgbuild_path.read_text(encoding="utf-8")
-
-apply_lines = []
-for name in patch_names:
-    apply_lines.append(f'  local p="$startdir/{name}"')
-    apply_lines.append('  if [ ! -f "$p" ]; then p="./' + name + '"; fi')
-    apply_lines.append('  if git -C "$src_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then')
-    apply_lines.append('    git -C "$src_dir" apply --check "$p" && git -C "$src_dir" apply "$p" || patch -Np1 -d "$src_dir" -i "$p"')
-    apply_lines.append('  else')
-    apply_lines.append('    patch -Np1 -d "$src_dir" -i "$p"')
-    apply_lines.append('  fi')
-
-snippet = (
-    "\n  # Applied automatically by HyprShell patches module\n"
-    "  local src_dir\n"
-    '  src_dir="$(find "$srcdir" -mindepth 1 -maxdepth 1 -type d | head -n 1)"\n'
-    '  : "${src_dir:=$srcdir}"\n'
-    + "\n".join(apply_lines)
-    + "\n"
-)
-
-if "prepare() {" in content or "prepare(){" in content:
-    idx = content.find("prepare()")
-    brace_idx = content.find("{", idx)
-    if brace_idx != -1:
-        content = content[: brace_idx + 1] + snippet + content[brace_idx + 1 :]
-else:
-    content += "\nprepare() {\n" + snippet + "}\n"
-
-pkgbuild_path.write_text(content, encoding="utf-8")
-PYEOF
-}
-
 _apply_pkg_patches() {
     local pkg_dir="$1"
     local pkg_name="${pkg_dir##*/}"
@@ -79,56 +28,59 @@ _apply_pkg_patches() {
         return 0
     fi
 
-    local REPO_URL="https://aur.archlinux.org/${pkg_name}.git"
+    local REPO_URL=""
     local BASE_SHA=""
+    local FETCH_REF=""
+    local BUILD_DEPS=""
+    local CMAKE_ARGS="-DCMAKE_BUILD_TYPE=Release"
+
     if [[ -f "$meta_file" ]]; then
         # shellcheck disable=SC1090
         source "$meta_file"
     fi
 
-    local build_dir=""
-    build_dir="$(mktemp -d "/tmp/hyprshell-patch-${pkg_name}.XXXXXX")"
-    trap '[[ -n "${build_dir:-}" && -d "$build_dir" ]] && rm -rf "$build_dir"' RETURN
-
-    log_info "Cloning $pkg_name from $REPO_URL..."
-    git clone "$REPO_URL" "$build_dir/$pkg_name"
-
-    if ! (
-        set -euo pipefail
-        cd "$build_dir/$pkg_name"
-
-        if [[ -n "$BASE_SHA" ]]; then
-            log_info "Checking out base commit $BASE_SHA..."
-            git checkout --detach "$BASE_SHA"
-        fi
-
-        if [[ ! -f PKGBUILD ]]; then
-            log_warn "No PKGBUILD found in $build_dir/$pkg_name."
-            exit 1
-        fi
-
-        log_info "Injecting ${#patch_files[@]} patch(es) into PKGBUILD prepare()..."
-        _inject_patches_into_pkgbuild "$pkg_dir" "$build_dir/$pkg_name" "${patch_files[@]}"
-
-        if command -v paru >/dev/null 2>&1; then
-            local -a deps=()
-            mapfile -t deps < <(
-                makepkg --printsrcinfo \
-                    | awk -F' = ' '/^[[:space:]]*(depends|makedepends) = / {print $2}' \
-                    | awk '{print $1}' \
-                    | sort -u
-            )
-            if [[ "${#deps[@]}" -gt 0 ]]; then
-                paru -S --asdeps --needed --noconfirm "${deps[@]}"
-            fi
-        fi
-
-        log_info "Building and installing patched $pkg_name..."
-        makepkg -si --noconfirm --needed
-    ); then
+    if [[ -z "$REPO_URL" ]]; then
+        log_warn "No REPO_URL set for $pkg_name in $meta_file; skipping."
         return 1
     fi
 
+    if [[ "${#BUILD_DEPS[@]}" -gt 0 ]] || [[ -n "$BUILD_DEPS" ]]; then
+        local -a deps_arr=()
+        read -r -a deps_arr <<<"$BUILD_DEPS"
+        if [[ "${#deps_arr[@]}" -gt 0 ]]; then
+            sudo pacman -S --needed --noconfirm "${deps_arr[@]}"
+        fi
+    fi
+
+    local build_dir="/tmp/hyprshell-patch-${pkg_name}-$$"
+    rm -rf "$build_dir"
+    trap 'rm -rf "$build_dir"' RETURN
+
+    log_info "Cloning $pkg_name from $REPO_URL..."
+    git clone "$REPO_URL" "$build_dir"
+
+    if [[ -n "$FETCH_REF" ]]; then
+        git -C "$build_dir" fetch origin "$FETCH_REF"
+    fi
+
+    if [[ -n "$BASE_SHA" ]]; then
+        log_info "Checking out base commit $BASE_SHA..."
+        git -C "$build_dir" checkout --detach "$BASE_SHA"
+    fi
+
+    local patch_file
+    for patch_file in "${patch_files[@]}"; do
+        log_info "Applying patch: ${patch_file##*/}"
+        git -C "$build_dir" apply "$patch_file"
+    done
+
+    log_info "Building and installing $pkg_name..."
+    # shellcheck disable=SC2086
+    cmake -S "$build_dir" -B "$build_dir/build" $CMAKE_ARGS
+    cmake --build "$build_dir/build" -j"$(nproc)"
+    sudo cmake --install "$build_dir/build"
+
+    hash -r
     log_ok "Patched $pkg_name installed."
 }
 
