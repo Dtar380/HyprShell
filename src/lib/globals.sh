@@ -28,6 +28,8 @@ readonly LOG_FILE="${HYPRSHELL_LOG_FILE:-$STATE_DIR/install-$(date +%Y%m%d-%H%M%
 readonly PACKAGES_DIR="$ROOT_DIR/src/packages"
 readonly PATCHES_DIR="$ROOT_DIR/src/patches"
 readonly MODULES_DIR="$ROOT_DIR/src/modules"
+readonly DOTFILES_DIR="$ROOT_DIR/src/dotfiles"
+readonly BIN_DIR="$ROOT_DIR/src/bin"
 
 # Sudo Paths
 readonly SUDO_KEEPALIVE_PID_FILE="/run/user/$(id -u)/hyprshell_sudo_keepalive.pid"
@@ -46,6 +48,7 @@ readonly -a STEPS=(
     services
     packages
     patches
+    dotfiles
     finalize
 )
 
