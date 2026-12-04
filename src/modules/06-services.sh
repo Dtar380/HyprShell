@@ -6,9 +6,9 @@ set -Eeuo pipefail
 #  REPETITION LOGIC
 # =============================================================================
 # Check if services was already loaded
-[[ -n "${_HYPRSHELL_SERVICES_LOADED:-}" ]] && return 0
+[[ -n "${_HYPRSHELL_MOD_SERVICES_LOADED:-}" ]] && return 0
 # Mark services as loaded
-readonly _HYPRSHELL_SERVICES_LOADED=1
+readonly _HYPRSHELL_MOD_SERVICES_LOADED=1
 
 # =============================================================================
 #  HELPERS

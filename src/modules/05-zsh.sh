@@ -6,9 +6,9 @@ set -Eeuo pipefail
 #  REPETITION LOGIC
 # =============================================================================
 # Check if zsh was already loaded
-[[ -n "${_HYPRSHELL_ZSH_LOADED:-}" ]] && return 0
+[[ -n "${_HYPRSHELL_MOD_ZSH_LOADED:-}" ]] && return 0
 # Mark zsh as loaded
-readonly _HYPRSHELL_ZSH_LOADED=1
+readonly _HYPRSHELL_MOD_ZSH_LOADED=1
 
 # =============================================================================
 #  MAIN

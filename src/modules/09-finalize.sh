@@ -6,9 +6,9 @@ set -Eeuo pipefail
 #  REPETITION LOGIC
 # =============================================================================
 # Check if finalize was already loaded
-[[ -n "${_HYPRSHELL_FINALIZE_LOADED:-}" ]] && return 0
+[[ -n "${_HYPRSHELL_MOD_FINALIZE_LOADED:-}" ]] && return 0
 # Mark finalize as loaded
-readonly _HYPRSHELL_FINALIZE_LOADED=1
+readonly _HYPRSHELL_MOD_FINALIZE_LOADED=1
 
 # =============================================================================
 #  MAIN
