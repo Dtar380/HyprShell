@@ -67,9 +67,12 @@ _pkg_install_batch() {
 
     local pkg
     for pkg in "${pkgs[@]}"; do
+        log_info "Installing $pkg."
         if ! paru -S --needed --noconfirm "$pkg" >/dev/null 2>&1; then
             log_warn "Failed AUR package: $pkg"
             FAILED_PACKAGES+=("$pkg")
+        else
+            log_ok "$pkg was succesfully installed."
         fi
     done
 }
