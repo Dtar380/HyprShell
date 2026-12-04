@@ -23,6 +23,7 @@ readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/hyprshell"
 readonly CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hyprshell"
 readonly STATE_FILE="${HYPRSHELL_STATE_FILE:-$STATE_DIR/install.state}"
 readonly LOG_FILE="${HYPRSHELL_LOG_FILE:-$STATE_DIR/install-$(date +%Y%m%d-%H%M%S).log}"
+readonly BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d-%H%M%S)"
 
 # Internal Paths
 readonly PACKAGES_DIR="$ROOT_DIR/src/packages"
