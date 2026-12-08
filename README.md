@@ -68,10 +68,11 @@ Already Planned releases
 | VERSION | INCLUDES                       |
 |---------|--------------------------------|
 | 0.1.0   | Basic install script           |
-| 0.2.0   | Quickshell + Hyprland configs  |
-| 0.3.0   | Json configs for HyprShell     |
-| 0.4.0   | Tooling                        |
-| 0.5.0   | App Configs                    |
+| 0.2.0   | Basic install script           |
+| 0.3.0   | Quickshell + Hyprland configs  |
+| 0.4.0   | Json configs for HyprShell     |
+| 0.5.0   | Tooling                        |
+| 0.6.0   | App Configs                    |
 | 1.0.0   | Docs + BugFix (Stable release) |
 
 Feel free to open Feature Requests at [issues](https://github.com/Dtar380/WorkspaceAutomation/issues/new/choose).
