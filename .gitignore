@@ -33,3 +33,6 @@ Thumbs.db
 # Release and CI junk
 .release/
 ci-logs/
+
+# Dev help
+ROADMAP.md

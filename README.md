@@ -50,8 +50,7 @@ curl -LO https://github.com/Dtar380/HyprShell/releases/download/<version-tag>/<v
 unzip <version-tag>-install.zip -d /tmp/HyprShell
 cd /tmp/HyprShell
 
-# Make the install script executable and execute it
-sudo chmod +x ./install
+# Run the installer
 ./install --run
 ```
 
@@ -61,8 +60,7 @@ sudo chmod +x ./install
 git clone https://github.com/Dtar380/HyprShell.git /tmp/HyprShell
 cd /tmp/HyprShell
 
-# Make the install script executable and execute it
-sudo chmod +x ./install
+# Run the installer
 ./install --run
 ```
 

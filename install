@@ -161,7 +161,7 @@ print_report() {
         if [[ "$reboot_now" =~ ^[Yy]$ ]]; then
             sudo_keepalive_stop
             printf '\n Rebooting ...\n'
-            # sudo reboot
+            sudo reboot
         fi
     fi
 }
