@@ -20,11 +20,11 @@ module_zsh() {
     fi
     log_ok "ZSH installed."
 
-    log_ingo "Configuring ZSH to use ~/.config/zsh via /etc/zsh/zshenv..."
+    log_info "Configuring ZSH to use ~/.config/zsh via /etc/zsh/zshenv..."
     sudo mkdir -p /etc/zsh
     if ! grep -q "ZDOTDIR" /etc/zsh/zshenv 2>/dev/null; then
         echo 'export ZDOTDIR="$HOME/.config/zsh"' | sudo tee -a /etc/zsh/zshenv >/dev/null
-        log_ok "Added ZDOTDIT redirection to /etc/zsh/zshenv."
+        log_ok "Added ZDOTDIR redirection to /etc/zsh/zshenv."
     else
         log_ok "ZDOTDIR is already configured in /etc/zsh/zshenv."
     fi
