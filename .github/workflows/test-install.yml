@@ -24,6 +24,8 @@ jobs:
         run: for f in install src/lib/*.sh src/modules/*.sh; do bash -n "$f"; done
       - name: Check STEPS match modules
         run: bash ci/check-steps.sh
+      - name: ShellCheck
+        run: shellcheck -x --severity=warning install src/lib/*.sh src/modules/*.sh
 
   arch-install:
     needs: lint

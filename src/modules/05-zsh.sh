@@ -31,8 +31,9 @@ module_zsh() {
 
     mkdir -p "$HOME/.config/zsh"
 
-    local current_shell=$(getent passwd "$USER" | cut -d: -f7)
-    local zsh_path=$(which zsh)
+    local current_shell zsh_path
+    current_shell=$(getent passwd "$USER" | cut -d: -f7)
+    zsh_path=$(which zsh)
     if [ "$current_shell" != "$zsh_path" ]; then
         sudo chsh -s "$zsh_path" "$USER"
     fi

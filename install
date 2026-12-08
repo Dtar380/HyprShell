@@ -182,6 +182,7 @@ _load_modules() {
             return 1
         }
 
+        # shellcheck source=/dev/null
         source "$mod"
     done
 }

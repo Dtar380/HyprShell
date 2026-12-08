@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034
 
 set -Eeuo pipefail
+
 
 # =============================================================================
 #  REPETITION LOGIC
@@ -15,15 +17,16 @@ readonly _HYPRSHELL_GLOBALS_LOADED=1
 # =============================================================================
 # Version and time
 readonly SCRIPT_VERSION="0.1.0"
-readonly _RUN_TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
+_RUN_TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
+readonly _RUN_TIMESTAMP
 
 # Runtime Paths
 readonly ROOT_DIR="${ROOT_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)}"
 readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/hyprshell"
 readonly CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hyprshell"
 readonly STATE_FILE="${HYPRSHELL_STATE_FILE:-$STATE_DIR/install.state}"
-readonly LOG_FILE="${HYPRSHELL_LOG_FILE:-$STATE_DIR/install-$(date +%Y%m%d-%H%M%S).log}"
-readonly BACKUP_DIR="$HOME/.dotfiles_backup/$(date +%Y%m%d-%H%M%S)"
+readonly LOG_FILE="${HYPRSHELL_LOG_FILE:-$STATE_DIR/install-$_RUN_TIMESTAMP.log}"
+readonly BACKUP_DIR="$HOME/.dotfiles_backup/$_RUN_TIMESTAMP"
 
 # Internal Paths
 readonly PACKAGES_DIR="$ROOT_DIR/src/packages"
@@ -33,7 +36,8 @@ readonly DOTFILES_DIR="$ROOT_DIR/src/dotfiles"
 readonly BIN_DIR="$ROOT_DIR/src/bin"
 
 # Sudo Paths
-readonly SUDO_KEEPALIVE_PID_FILE="/run/user/$(id -u)/hyprshell_sudo_keepalive.pid"
+SUDO_KEEPALIVE_PID_FILE="/run/user/$(id -u)/hyprshell_sudo_keepalive.pid"
+readonly SUDO_KEEPALIVE_PID_FILE
 readonly SUDOERS_DROP="/etc/sudoers.d/hyprshell-installer"
 
 # Requirements
