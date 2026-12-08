@@ -65,15 +65,16 @@ sudo chmod +x ./install
 
 Already Planned releases
 
-| VERSION | INCLUDES                                                           |
-|---------|--------------------------------------------------------------------|
-| 0.1.0   | Base installer (preflight → dotfiles, shared libs)                 |
-| 0.2.0   | Theme engine: `hyprshell` CLI, rice state, Nord default theme      |
-| 0.3.0   | Installer complete: keyboard + greeter modules, Quickshell UI      |
-| 0.4.0   | JSON schemas + authoring tools (validate, build-palette, new-theme)|
-| 0.5.0   | Marketplace: `HyprShell-Registry`, `hyprshell market`, CI          |
-| 0.6.0   | Extra app configs (Yazi, btop, Oh My Posh, ...)                    |
-| 1.0.0   | Docs polish + bugfixes (stable release)                            |
+| VERSION | INCLUDES                                                            |
+|---------|---------------------------------------------------------------------|
+| 0.1.0   | Base installer (preflight → dotfiles, shared libs)                  |
+| 0.2.0   | Theme engine: `hyprshell` CLI, rice state, Nord (Hyprland colors)   |
+| 0.3.0   | Terminal stack: Alacritty, Zsh, Oh My Posh, fastfetch (all themed)  |
+| 0.4.0   | Installer complete: keyboard + greeter modules, Quickshell UI       |
+| 0.5.0   | JSON schemas + authoring tools (validate, build-palette, new-theme) |
+| 0.6.0   | Marketplace: `HyprShell-Registry`, `hyprshell market`, CI           |
+| 0.7.0   | Remaining app configs (Yazi, btop, ...)                             |
+| 1.0.0   | Docs polish + bugfixes (stable release)                             |
 
 Feel free to open Feature Requests at [issues](https://github.com/Dtar380/WorkspaceAutomation/issues/new/choose).
 
