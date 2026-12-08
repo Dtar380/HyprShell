@@ -84,11 +84,11 @@ Already Planned releases
 | 0.7.0   | Remaining app configs (Yazi, btop, ...)                             |
 | 1.0.0   | Docs polish + bugfixes (stable release)                             |
 
-Feel free to open Feature Requests at [issues](https://github.com/Dtar380/WorkspaceAutomation/issues/new/choose).
+Feel free to open Feature Requests at [issues](https://github.com/Dtar380/HyprShell/issues/new/choose).
 
 ## :open_file_folder: **Known Issues**
 
-There is no known issues on the project, you can submit yours to [issues](https://github.com/Dtar380/MinecraftDockerCLI/issues/new/choose).
+There is no known issues on the project, you can submit yours to [issues](https://github.com/Dtar380HyprShell/issues/new/choose).
 
 ## :scroll: **License**
 

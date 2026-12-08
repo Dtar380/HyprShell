@@ -2,6 +2,18 @@
 
 All released version changes will be tracked and documented in this file
 
+## [0.0.4](https://github.com/Dtar380/HyprShell/releases/tag/0.1.0) - 8th December 2026
+
+Fixed bugs and updated roadmap of future releases.
+
+## [0.0.4](https://github.com/Dtar380/HyprShell/releases/tag/0.0.4) - 8th December 2026
+
+Moved ZSH to .config directory
+
+Modified
+- Modules:
+  - ZSH
+
 ## [0.0.3](https://github.com/Dtar380/HyprShell/releases/tag/0.0.3) - 4th December 2026
 
 Added:
