@@ -9,7 +9,7 @@
 ## 1. Core Principles
 
 1. **CLI-first execution, UI-driven presentation.**
-   Every state change (switching themes, setting wallpapers, activating cursors, syncing the catalog, verifying downloads) is done by standalone shell utilities in `~/.local/bin/hyprshell*`. Quickshell is a reactive frontend: it reads local JSON/symlinks and invokes `hyprshell` subcommands. Nothing important may be possible *only* through the UI.
+   Every state change (switching themes, setting wallpapers, activating cursors, syncing the catalog, verifying downloads) is done by standalone shell utilities in `~/.local/bin/hyprshell*`. Quickshell is a reactive frontend: it reads local JSON/symlinks and invokes `hyprshell` subcommands. Nothing important may be possible _only_ through the UI.
 2. **Offline-ready defaults, externalized registry.**
    The core repository ships a small built-in starter pack (`defaults/`) so a fresh install works with no network after cloning. Heavy assets (4K wallpapers, cursor archives, community themes) live in the companion `HyprShell-Registry` repository and its GitHub Releases.
 3. **Separation of concerns.**
@@ -85,7 +85,7 @@ HyprShell/
 │   │   └── nord/
 │   │       ├── manifest.json
 │   │       ├── colors.json
-│   │       ├── hypr.conf             # 0.2.0
+│   │       ├── hypr.lua              # 0.2.0 (Hyprland >= 0.55 Lua config)
 │   │       ├── alacritty.toml        # 0.3.0
 │   │       ├── oh-my-posh.toml       # 0.3.0
 │   │       ├── fastfetch.jsonc       # 0.3.0
@@ -126,7 +126,7 @@ HyprShell/
     │       ├── meta.env          # Upstream repo, ref, patch metadata
     │       └── pr293.patch
     ├── dotfiles/                 # [planned 0.2.0] Deployed to ~/.config/<app>/
-    │   ├── hypr/                 # 0.2.0 (minimal, sources the theme), full in 0.4.0
+    │   ├── hypr/                 # 0.2.0 minimal hyprland.lua that requires the theme; modular Lua in 0.4.0
     │   ├── alacritty/            # 0.3.0
     │   ├── zsh/                  # 0.3.0 (ZDOTDIR target)
     │   ├── fastfetch/            # 0.3.0
@@ -149,11 +149,11 @@ HyprShell/
 
 `./install` supports three modes:
 
-| Flag | Behavior |
-| :--- | :--- |
-| `--check` | Runs only the `preflight` step. No changes. |
-| `--run` (default) | Runs every step from scratch and truncates the state file. |
-| `--resume` | Skips steps already recorded in the state file. If no state file exists it falls back to `--run`. |
+| Flag              | Behavior                                                                                          |
+| :---------------- | :------------------------------------------------------------------------------------------------ |
+| `--check`         | Runs only the `preflight` step. No changes.                                                       |
+| `--run` (default) | Runs every step from scratch and truncates the state file.                                        |
+| `--resume`        | Skips steps already recorded in the state file. If no state file exists it falls back to `--run`. |
 
 `install` sets `set -Eeuo pipefail`, installs an `ERR` trap that reports the failing line, command and exit code plus the log path, and an `EXIT` trap that stops the sudo keep-alive. At the end it prints a summary of completed and skipped steps, failed packages, failed services, and the log, state and backup locations.
 
@@ -189,32 +189,32 @@ Every module file must:
 
 ### State, logs and backups
 
-| What | Location |
-| :--- | :--- |
-| Install checkpoints (one step id per line) | `~/.local/state/hyprshell/install.state` |
-| Install logs | `~/.local/state/hyprshell/install-<timestamp>.log` |
-| Overwritten dotfiles | `~/.dotfiles_backup/<timestamp>/` |
-| Package cache | `~/.cache/hyprshell/` |
+| What                                       | Location                                           |
+| :----------------------------------------- | :------------------------------------------------- |
+| Install checkpoints (one step id per line) | `~/.local/state/hyprshell/install.state`           |
+| Install logs                               | `~/.local/state/hyprshell/install-<timestamp>.log` |
+| Overwritten dotfiles                       | `~/.dotfiles_backup/<timestamp>/`                  |
+| Package cache                              | `~/.cache/hyprshell/`                              |
 
 Checkpoints store step **names**, not file names, so renumbering module files never invalidates a state file. Paths can be overridden with `HYPRSHELL_STATE_FILE` and `HYPRSHELL_LOG_FILE` (used by CI).
 
 ### Step reference
 
-| # | Step | Responsibility |
-| :-- | :--- | :--- |
-| 01 | `preflight` | Pure Arch check, network, disk (min 12 GB), non-root guard |
-| 02 | `base_system` | multilib, parallel downloads, base-devel, Rust |
-| 03 | `aur_helper` | Installs `paru` |
-| 04 | `gpu_drivers` | Detects AMD / Intel / NVIDIA / VM and installs matching drivers |
-| 05 | `zsh` | Installs Zsh, sets `ZDOTDIR=$HOME/.config/zsh` via `/etc/zsh/zshenv`, sets default shell |
-| 06 | `services` | NetworkManager, PipeWire, Bluetooth, power profiles |
-| 07 | `packages` | Installs `src/packages/*.txt`; failures are collected and reported |
-| 08 | `patches` | Builds packages that need unmerged upstream patches (see `src/patches/`) |
-| 09 | `dotfiles` | Backs up and copies `src/dotfiles/*` to `~/.config/*` and `src/bin/*` to `~/.local/bin/` |
-| 10 | `rice_state` | `[planned 0.2.0]` Creates `~/.local/share/hyprshell/`, seeds `defaults/`, creates initial symlinks and `active.json` |
-| 11 | `keyboard` | `[planned 0.4.0]` XKB layout and console keymap |
-| 12 | `greeter` | `[planned 0.4.0]` greetd + tuigreet, session entry |
-| 13 | `finalize` | Cleans caches, creates XDG user dirs, post-install verification, reboot prompt |
+| #   | Step          | Responsibility                                                                                                       |
+| :-- | :------------ | :------------------------------------------------------------------------------------------------------------------- |
+| 01  | `preflight`   | Pure Arch check, network, disk (min 12 GB), non-root guard                                                           |
+| 02  | `base_system` | multilib, parallel downloads, base-devel, Rust                                                                       |
+| 03  | `aur_helper`  | Installs `paru`                                                                                                      |
+| 04  | `gpu_drivers` | Detects AMD / Intel / NVIDIA / VM and installs matching drivers                                                      |
+| 05  | `zsh`         | Installs Zsh, sets `ZDOTDIR=$HOME/.config/zsh` via `/etc/zsh/zshenv`, sets default shell                             |
+| 06  | `services`    | NetworkManager, PipeWire, Bluetooth, power profiles                                                                  |
+| 07  | `packages`    | Installs `src/packages/*.txt`; failures are collected and reported                                                   |
+| 08  | `patches`     | Builds packages that need unmerged upstream patches (see `src/patches/`)                                             |
+| 09  | `dotfiles`    | Backs up and copies `src/dotfiles/*` to `~/.config/*` and `src/bin/*` to `~/.local/bin/`                             |
+| 10  | `rice_state`  | `[planned 0.2.0]` Creates `~/.local/share/hyprshell/`, seeds `defaults/`, creates initial symlinks and `active.json` |
+| 11  | `keyboard`    | `[planned 0.4.0]` XKB layout and console keymap                                                                      |
+| 12  | `greeter`     | `[planned 0.4.0]` greetd + tuigreet, session entry                                                                   |
+| 13  | `finalize`    | Cleans caches, creates XDG user dirs, post-install verification, reboot prompt                                       |
 
 ### Packages and patches
 
@@ -253,14 +253,16 @@ Created by `10-rice-state.sh`. All CLI tools and Quickshell read and mutate stat
 
 Application configs in `~/.config/` reference the stable `state/current_theme` symlink instead of hard-coded theme paths.
 
-| Application | Static config (dotfiles) | Theme-controlled file | Picks up a switch by |
-| :--- | :--- | :--- | :--- |
-| Hyprland | `hypr/hyprland.conf` | `hypr.conf` via `source = ~/.local/share/hyprshell/state/current_theme/hypr.conf` | `hyprctl reload` |
-| Alacritty | `alacritty/alacritty.toml` (font, padding, keybinds) | `alacritty.toml` via `general.import` | Live reload on config change; verify it follows symlinked imports on the shipped version |
-| Zsh + Oh My Posh | `zsh/.zshrc` runs `oh-my-posh init zsh --config .../current_theme/oh-my-posh.toml` | `oh-my-posh.toml` | Next prompt |
-| fastfetch | `fastfetch/config.jsonc` or `-c` flag in `.zshrc` | `fastfetch.jsonc` | Next run |
-| Quickshell | `quickshell/` | `quickshell.json` + `active.json` | `FileView` hot reload |
-| Yazi, btop | symlinks into `state/current_theme/` | `yazi.toml`, `btop.theme` | App restart or its own reload |
+| Application      | Static config (dotfiles)                                                           | Theme-controlled file                                                                            | Picks up a switch by                                                                     |
+| :--------------- | :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| Hyprland         | `hypr/hyprland.lua` (+ modules)                                                    | `hypr.lua`, loaded with `pcall(require, <HOME>/.local/share/hyprshell/state/current_theme/hypr)` | `hyprctl reload` (verify; see note below)                                                |
+| Alacritty        | `alacritty/alacritty.toml` (font, padding, keybinds)                               | `alacritty.toml` via `general.import`                                                            | Live reload on config change; verify it follows symlinked imports on the shipped version |
+| Zsh + Oh My Posh | `zsh/.zshrc` runs `oh-my-posh init zsh --config .../current_theme/oh-my-posh.toml` | `oh-my-posh.toml`                                                                                | Next prompt                                                                              |
+| fastfetch        | `fastfetch/config.jsonc` or `-c` flag in `.zshrc`                                  | `fastfetch.jsonc`                                                                                | Next run                                                                                 |
+| Quickshell       | `quickshell/`                                                                      | `quickshell.json` + `active.json`                                                                | `FileView` hot reload                                                                    |
+| Yazi, btop       | symlinks into `state/current_theme/`                                               | `yazi.toml`, `btop.theme`                                                                        | App restart or its own reload                                                            |
+
+**Hyprland uses Lua.** Since Hyprland 0.55 the config is `~/.config/hypr/hyprland.lua`, and the old hyprlang format (`hyprland.conf`) is deprecated and scheduled for removal. HyprShell targets Lua only and requires Hyprland >= 0.55. The theme's `hypr.lua` calls `hl.config({ ... })` with colors only (`general.col.*`, shadow color, and so on); `hl.config` calls merge, so the static config and the theme never overwrite each other's settings. The static config loads the theme with `pcall(require, ...)` so a missing or broken theme logs an error instead of killing the whole config. The other `hypr*` tools (hyprlock, hypridle, hyprpaper) still use hyprlang, so their theme files stay `.conf` and are loaded with `source =`.
 
 ---
 
@@ -268,16 +270,16 @@ Application configs in `~/.config/` reference the stable `state/current_theme` s
 
 `src/bin/hyprshell` is the single entry point for keybinds, terminals and Quickshell `Process` calls. It dispatches to `hyprshell-<subcommand>`.
 
-| Command | Handler | Release | Responsibility |
-| :--- | :--- | :--- | :--- |
-| `hyprshell theme apply <id>` | `hyprshell-theme` | 0.2.0 | Swap `current_theme`, write `active.json`, reload Hyprland and other live-reloadable apps, optionally apply the theme's recommended wallpaper and cursor |
-| `hyprshell theme list` / `current` | `hyprshell-theme` | 0.2.0 | List installed themes / print the active one |
-| `hyprshell wall apply <id>` | `hyprshell-wall` | 0.2.0 | Swap `current_wall`, update `active.json`, transition via `awww img` |
-| `hyprshell cursor apply <id>` | `hyprshell-cursor` | 0.2.0 | Link into `~/.local/share/icons/`, run `hyprctl setcursor`, update GTK/Qt settings |
-| `hyprshell market sync` | `hyprshell-market` | 0.6.0 | Download `index.json` into `registry/` (validate before replacing the cache) |
-| `hyprshell market search <term>` | `hyprshell-market` | 0.6.0 | Search the cached catalog |
-| `hyprshell market install <id>` | `hyprshell-market` | 0.6.0 | Download the `.tar.zst`, **verify sha256 against `index.json`**, extract into `library/<type>/<id>/` |
-| `hyprshell market remove <id>` | `hyprshell-market` | 0.6.0 | Remove an installed asset (refuses if active) |
+| Command                            | Handler            | Release | Responsibility                                                                                                                                           |
+| :--------------------------------- | :----------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hyprshell theme apply <id>`       | `hyprshell-theme`  | 0.2.0   | Swap `current_theme`, write `active.json`, reload Hyprland and other live-reloadable apps, optionally apply the theme's recommended wallpaper and cursor |
+| `hyprshell theme list` / `current` | `hyprshell-theme`  | 0.2.0   | List installed themes / print the active one                                                                                                             |
+| `hyprshell wall apply <id>`        | `hyprshell-wall`   | 0.2.0   | Swap `current_wall`, update `active.json`, transition via `awww img`                                                                                     |
+| `hyprshell cursor apply <id>`      | `hyprshell-cursor` | 0.2.0   | Link into `~/.local/share/icons/`, run `hyprctl setcursor`, update GTK/Qt settings                                                                       |
+| `hyprshell market sync`            | `hyprshell-market` | 0.6.0   | Download `index.json` into `registry/` (validate before replacing the cache)                                                                             |
+| `hyprshell market search <term>`   | `hyprshell-market` | 0.6.0   | Search the cached catalog                                                                                                                                |
+| `hyprshell market install <id>`    | `hyprshell-market` | 0.6.0   | Download the `.tar.zst`, **verify sha256 against `index.json`**, extract into `library/<type>/<id>/`                                                     |
+| `hyprshell market remove <id>`     | `hyprshell-market` | 0.6.0   | Remove an installed asset (refuses if active)                                                                                                            |
 
 All subcommands support `--help`, exit non-zero on failure, and print machine-readable output with `--json` where Quickshell needs it.
 
@@ -297,13 +299,13 @@ A theme is a folder containing a `manifest.json`, a canonical `colors.json`, and
 
 All schemas target **JSON Schema Draft 2020-12** and live in `schemas/`. They sit between authoring tools, registry CI and the runtime so a malformed file is rejected before it can affect a desktop.
 
-| Schema | Validates | Used by |
-| :--- | :--- | :--- |
-| `colors.schema.json` | `colors.json` in a theme: required keys and `#RRGGBB` format | `build-palette.py`, `validate-registry.py` |
-| `theme-manifest.schema.json` | Theme `manifest.json`: id, name, author, version, license, recommended wallpaper/cursor, shipped files | `new-theme.py`, `validate-registry.py` |
-| `active-state.schema.json` | `state/active.json` on the user's machine, with `schema_version` | CLI writers, Quickshell reader |
-| `item-manifest.schema.json` | Registry `items/**/manifest.json`: type, release URL, `sha256`, preview, tags, per-item license | Registry CI, `build-index.py` |
-| `registry-index.schema.json` | Generated `index.json`: schema version, timestamp, array of item manifests (`$ref`) | `build-index.py`, `verify-index.py`, `hyprshell market sync` |
+| Schema                       | Validates                                                                                              | Used by                                                      |
+| :--------------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| `colors.schema.json`         | `colors.json` in a theme: required keys and `#RRGGBB` format                                           | `build-palette.py`, `validate-registry.py`                   |
+| `theme-manifest.schema.json` | Theme `manifest.json`: id, name, author, version, license, recommended wallpaper/cursor, shipped files | `new-theme.py`, `validate-registry.py`                       |
+| `active-state.schema.json`   | `state/active.json` on the user's machine, with `schema_version`                                       | CLI writers, Quickshell reader                               |
+| `item-manifest.schema.json`  | Registry `items/**/manifest.json`: type, release URL, `sha256`, preview, tags, per-item license        | Registry CI, `build-index.py`                                |
+| `registry-index.schema.json` | Generated `index.json`: schema version, timestamp, array of item manifests (`$ref`)                    | `build-index.py`, `verify-index.py`, `hyprshell market sync` |
 
 Authoring order: `colors` → `theme-manifest` → `active-state` → `item-manifest` → `registry-index`.
 
@@ -351,13 +353,13 @@ HyprShell-Registry/
 
 ### Workflows
 
-| Workflow | Trigger | What it does |
-| :--- | :--- | :--- |
-| `test-install.yml` | PRs, pushes to `main` touching `defaults/`, `src/`, `install`, weekly cron, manual | **lint**: `bash -n` on all scripts and `ci/check-steps.sh`. **arch-install**: runs `./install --check`, `--run`, `--resume` in an `archlinux:latest` container as a non-root user, asserts all packages installed and every step recorded in the state file |
-| `issues.yml` | Issue events | Issue housekeeping |
-| `validate-tools.yml` | `[planned 0.5.0]` | Runs `validate-registry.py` against `defaults/` |
-| `docs.yml` | `[planned 0.8.0]` | Builds Sphinx with warnings as errors |
-| `release.yml` | `[planned 0.1.0]` | On tag push, builds `<tag>-install.zip` and publishes a GitHub Release from the CHANGELOG entry |
+| Workflow             | Trigger                                                                            | What it does                                                                                                                                                                                                                                                |
+| :------------------- | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test-install.yml`   | PRs, pushes to `main` touching `defaults/`, `src/`, `install`, weekly cron, manual | **lint**: `bash -n` on all scripts and `ci/check-steps.sh`. **arch-install**: runs `./install --check`, `--run`, `--resume` in an `archlinux:latest` container as a non-root user, asserts all packages installed and every step recorded in the state file |
+| `issues.yml`         | Issue events                                                                       | Issue housekeeping                                                                                                                                                                                                                                          |
+| `validate-tools.yml` | `[planned 0.5.0]`                                                                  | Runs `validate-registry.py` against `defaults/`                                                                                                                                                                                                             |
+| `docs.yml`           | `[planned 0.8.0]`                                                                  | Builds Sphinx with warnings as errors                                                                                                                                                                                                                       |
+| `release.yml`        | `[planned 0.1.0]`                                                                  | On tag push, builds `<tag>-install.zip` and publishes a GitHub Release from the CHANGELOG entry                                                                                                                                                             |
 
 The weekly cron exists to catch AUR and package rot with no commits.
 
