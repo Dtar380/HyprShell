@@ -34,6 +34,8 @@ readonly PATCHES_DIR="$ROOT_DIR/src/patches"
 readonly MODULES_DIR="$ROOT_DIR/src/modules"
 readonly DOTFILES_DIR="$ROOT_DIR/src/dotfiles"
 readonly BIN_DIR="$ROOT_DIR/src/bin"
+readonly TEMPLATES_DIR="$ROOT_DIR/src/templates"
+readonly DEFAULTS_DIR="$ROOT_DIR/src/defaults"
 
 # Sudo Paths
 SUDO_KEEPALIVE_PID_FILE="/run/user/$(id -u)/hyprshell_sudo_keepalive.pid"
@@ -42,6 +44,10 @@ readonly SUDOERS_DROP="/etc/sudoers.d/hyprshell-installer"
 
 # Requirements
 readonly MIN_DISK_MB=$((12*1024))
+
+# HyprShell defaults
+readonly DEFAULT_THEME="nord"
+readonly HYPRSHELL_DATA_DIR="${XDG_STATE_HOME:-$HOME/.local/share}/hyprshell"
 
 # Steps
 readonly -a STEPS=(

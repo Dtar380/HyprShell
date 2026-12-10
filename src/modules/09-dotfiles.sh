@@ -15,10 +15,9 @@ readonly _HYPRSHELL_MOD_DOTFILES_LOADED=1
 # =============================================================================
 module_dotfiles() {
     local dotfiles_src="${DOTFILES_DIR:-$SCRIPT_DIR/src/dotfiles}"
-    local bin_src="${BIN_DIR:-$SCRIPT_DIR/src/bin}"
 
     log_info "Creating the dotfile directories and a Backup."
-    mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.local/share" "$BACKUP_DIR"
+    mkdir -p "$HOME/.config" "$BACKUP_DIR"
     log_ok "Directories created."
 
     if [[ -d "$dotfiles_src" ]]; then
@@ -42,17 +41,7 @@ module_dotfiles() {
         log_warn "'$dotfiles_src' directory not found, skipping config sync."
     fi
 
-    log_info "Copying scripts to bin."
-    sync_dir "bin" "$bin_src" "$HOME/.local/bin"
-    log_ok "Scripts succesfully copied"
-
-    log_info "Making scripts executable..."
-    if [[ -d "$HOME/.local/bin" ]]; then
-        find "$HOME/.local/bin" -maxdepth 1 -type f \
-            \( -name "rice-*" -o -name "*.zsh" -o -name "*.sh" -o -name "*.py" \) \
-            -exec chmod +x {} +
-    fi
-
+    log_info "Making dotfile scripts executable..."
     if [[ -d "$HOME/.config" ]]; then
         find "$HOME/.config" -type f \
             \( -name "*.sh" -o -name "*.zsh" -o -name "*.py" \) \
