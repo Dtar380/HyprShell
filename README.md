@@ -71,15 +71,15 @@ cd /tmp/HyprShell
 
 Already Planned releases
 
-| VERSION | INCLUDES                                                           |
-| ------- | ------------------------------------------------------------------ |
-| 0.2.0   | Theme engine: `hyprshell` CLI, rice state, Nord                    |
-| 0.3.0   | Terminal stack: Alacritty, Zsh, Oh My Posh, fastfetch (all themed) |
-| 0.4.0   | Desktop complete: keyboard, greeter, Hyprland, Quickshell          |
-| 0.5.0   | Marketplace: `HyprShell-Registry`, `hyprshell market`              |
-| 0.6.0   | Full theme coverage: Yazi, btop, hyprlock, GTK/Qt                  |
-| 0.7.0   | Hardening: `hyprshell doctor`, upgrades, complete docs             |
-| 1.0.0   | Stable release                                                     |
+| VERSION | INCLUDES                                                               |
+|---------|------------------------------------------------------------------------|
+| 0.2.0   | Theme engine: `colors.json` themes, renderer, `hyprshell` CLI, schemas |
+| 0.3.0   | Terminal stack: Alacritty, Zsh, Oh My Posh, fastfetch (all themed)     |
+| 0.4.0   | Desktop complete: keyboard, greeter, Hyprland (Lua), Quickshell        |
+| 0.5.0   | Marketplace: `HyprShell-Registry`, `hyprshell market`                  |
+| 0.6.0   | Full theme coverage: Yazi, btop, hyprlock, GTK/Qt                      |
+| 0.7.0   | Hardening: `hyprshell doctor`, upgrades, complete docs                 |
+| 1.0.0   | Stable release                                                         |
 
 Feel free to open Feature Requests at [issues](https://github.com/Dtar380/HyprShell/issues/new/choose).
 
