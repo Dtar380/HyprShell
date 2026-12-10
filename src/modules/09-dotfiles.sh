@@ -11,30 +11,6 @@ set -Eeuo pipefail
 readonly _HYPRSHELL_MOD_DOTFILES_LOADED=1
 
 # =============================================================================
-#  HELPERS
-# =============================================================================
-_sync_dir() {
-    local label="$1"
-    local src_dir="$2"
-    local dest_dir="$3"
-    shift 3
-
-    if [[ ! -d "$src_dir" ]]; then
-        log_warn "'$src_dir' not found, skipping $label sync."
-        return 0
-    fi
-
-    mkdir -p "$dest_dir"
-    log_info "Syncing $label: $src_dir → $dest_dir"
-    rsync -av \
-        --backup \
-        --backup-dir="$BACKUP_DIR/$label" \
-        "$@" \
-        "$src_dir/" "$dest_dir/"
-    log_ok "$label sync complete."
-}
-
-# =============================================================================
 #  MAIN
 # =============================================================================
 module_dotfiles() {
@@ -59,7 +35,7 @@ module_dotfiles() {
             if [[ "$app" == "quickshell" ]]; then
                 extra+=(--delete)
             fi
-            _sync_dir "config/$app" "$app_dir" "$HOME/.config/$app" "${extra[@]}"
+            sync_dir "config/$app" "$app_dir" "$HOME/.config/$app" "${extra[@]}"
         done
         log_ok "Directories succesfully copied."
     else
@@ -67,7 +43,7 @@ module_dotfiles() {
     fi
 
     log_info "Copying scripts to bin."
-    _sync_dir "bin" "$bin_src" "$HOME/.local/bin"
+    sync_dir "bin" "$bin_src" "$HOME/.local/bin"
     log_ok "Scripts succesfully copied"
 
     log_info "Making scripts executable..."

@@ -22,6 +22,7 @@ _ERROR_REPORTED=0
 # =============================================================================
 #  SOURCED FILES
 # =============================================================================
+source "$ROOT_DIR/src/lib/fs.sh"
 source "$ROOT_DIR/src/lib/globals.sh"
 source "$ROOT_DIR/src/lib/log.sh"
 source "$ROOT_DIR/src/lib/state.sh"
