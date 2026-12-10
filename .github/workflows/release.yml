@@ -1,0 +1,78 @@
+name: release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test-install.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tagged commit must be on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Tag must match SCRIPT_VERSION
+        run: |
+          ver="$(sed -n 's/^readonly SCRIPT_VERSION="\(.*\)"/\1/p' src/lib/globals.sh)"
+          if [[ "$ver" != "$TAG" ]]; then
+            echo "::error::Tag '$TAG' does not match SCRIPT_VERSION '$ver' in src/lib/globals.sh"
+            exit 1
+          fi
+
+      - name: Extract release notes from CHANGELOG
+        run: |
+          awk -v tag="$TAG" '
+            index($0, "## [" tag "]") == 1 { found = 1; next }
+            /^## \[/ && found { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::No CHANGELOG.md entry found for '$TAG' (expected a '## [$TAG]' heading)"
+            exit 1
+          fi
+
+      - name: Build install zip
+        run: |
+          mkdir dist
+          # Whitelist: only the installer entrypoint and src/ ship in the zip
+          git archive --format=zip -o "dist/${TAG}-install.zip" "$GITHUB_SHA" install src
+          (cd dist && sha256sum "${TAG}-install.zip" > SHA256SUMS)
+
+      - name: Publish release
+        run: |
+          flags=()
+          # 0.x versions and anything with a suffix (-rc.1) are pre-releases
+          if [[ "$TAG" == 0.* || "$TAG" == *-* ]]; then
+            title="$TAG - Beta"
+            flags+=(--prerelease)
+          else
+            title="$TAG - Release"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --title "$title" \
+              --notes-file notes.md \
+              "${flags[@]}"
+          fi

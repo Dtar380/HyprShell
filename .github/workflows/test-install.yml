@@ -11,6 +11,7 @@ on:
   schedule:
     - cron: "0 6 * * 1"   # weekly: catches AUR / package rot even without commits
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
