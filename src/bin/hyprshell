@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+
+# =============================================================================
+#  HyprShell Dispatcher
+#  Usage:
+#   hyprshell theme     → Apply, list and inspect color themes
+#   hyprshell wall      → Apply, list and inspect wallpapers
+#   hyprshell cursor    → Apply, list and inspect cursor themes
+#   hyprshell renderer  → Render a theme's template into a directory
+# =============================================================================
+
+set -Eeuo pipefail
+
+# =============================================================================
+#  GLOBAL VARIABLES AND CONSTANTS
+# =============================================================================
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+readonly SCRIPT_DIR
+
+readonly VERSION="0.2.0"
+
+HYPRSHELL_PATH="${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell"
+export HYPRSHELL_PATH
+
+# =============================================================================
+#  HELPER
+# =============================================================================
+usage() {
+    cat <<USAGE
+Usage: ${0##*/} [-h|--help] [--version] <command> [args...]
+
+    Commands:
+        theme     Apply, list and inspect color themes
+        wall      Apply, list and inspect wallpapers
+        cursor    Apply, list and inspect cursor themes
+        renderer  Render a theme's template into a directory
+USAGE
+}
+
+# =============================================================================
+#  PARSERS
+# =============================================================================
+parse_global_args() {
+    local -n _out_args="$1"
+    shift
+    _out_args=()
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --version) echo "version: $VERSION"; exit 0 ;;
+            -h|--help) usage; exit 0 ;;
+            --) shift; _out_args+=("$@"); break ;;
+            -*) echo "Unknown global option: $1" >&2; exit 2 ;;
+            *) _out_args+=("$@"); break ;;
+        esac
+    done
+}
+
+# =============================================================================
+#  MAIN
+# =============================================================================
+main() {
+    local -a parsed_args=()
+    parse_global_args parsed_args "$@"
+
+    if [[ ${#parsed_args[@]} -eq 0 ]]; then
+        usage >&2
+        exit 2
+    fi
+
+    local cmd="${parsed_args[0]}"
+    local -a sub_args=("${parsed_args[@]:1}")
+    local target=""
+
+    case "$cmd" in
+        theme)    target="$SCRIPT_DIR/hyprshell-theme" ;;
+        wall)     target="$SCRIPT_DIR/hyprshell-wall" ;;
+        cursor)   target="$SCRIPT_DIR/hyprshell-cursor" ;;
+        renderer) target="$SCRIPT_DIR/hyprshell-renderer" ;;
+        *) echo "Unknown command: $cmd" >&2; usage >&2; exit 2 ;;
+    esac
+
+    if [[ ! -x "$target" ]]; then
+        echo "Target script is missing or not executable: $target" >&2
+        exit 1
+    fi
+
+    exec "$target" "${sub_args[@]}"
+}
+
+main "$@"

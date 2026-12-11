@@ -47,7 +47,7 @@ readonly MIN_DISK_MB=$((12*1024))
 
 # HyprShell defaults
 readonly DEFAULT_THEME="nord"
-readonly HYPRSHELL_DATA_DIR="${XDG_STATE_HOME:-$HOME/.local/share}/hyprshell"
+readonly HYPRSHELL_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell"
 
 # Steps
 readonly -a STEPS=(
