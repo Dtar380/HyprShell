@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Dtar380/HyprShell/main/schemas/theme-manifest.schema.json",
+  "name": "Nord",
+  "author": "Dtar380",
+  "version": "1.0.0",
+  "description": "An arctic, north-bluish color palette.",
+  "default_wallpaper": "nord-peaks.png",
+  "wallpapers": ["nord-peaks.png"]
+}
