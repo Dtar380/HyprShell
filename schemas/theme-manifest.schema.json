@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Dtar380/HyprShell/main/schemas/theme-manifest.schema.json",
+  "title": "HyprShell Theme Manifest",
+  "description": "Schema for custom or auto-generated color palettes for HyprShell.",
+  "type": "object",
+  "required": ["name", "version", "default_wallpaper", "wallpapers"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path or URL to the JSON schema for editor validation"
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable name of the theme (e.g., 'Nord', 'Catppuccin')"
+    },
+    "author": {
+      "type": "string",
+      "description": "Author name or GitHub handle"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Semantic versioning format (e.g., '1.0.0')"
+    },
+    "description": {
+      "type": "string",
+      "description": "Brief summary of the theme's color palette and aesthetic"
+    },
+    "default_wallpaper": {
+      "type": "string",
+      "description": "Filename of the default wallpaper located in wallpapers/"
+    },
+    "wallpapers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "List of available wallpaper filenames stored in wallpapers/"
+    }
+  },
+  "additionalProperties": false
+}
