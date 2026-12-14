@@ -4,6 +4,6 @@
   "author": "Dtar380",
   "version": "1.0.0",
   "description": "An arctic, north-bluish color palette.",
-  "default_wallpaper": "nord-peaks.png",
-  "wallpapers": ["nord-peaks.png"]
+  "default_wallpaper": "nord-obsesion.png",
+  "wallpapers": ["nord-peaks.png", "nord-alone-tree.png"]
 }
