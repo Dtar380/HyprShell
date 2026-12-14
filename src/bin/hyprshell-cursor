@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# =============================================================================
+#  HyprShell Cursor
+#  A cursor theme is a directory with cursors/ (Xcursor) and/or hyprcursors/.
+#  Looked up in: library/cursors/<id>, ~/.local/share/icons/<id>, /usr/share/icons/<id>
+#  Usage: hyprshell cursor <apply|list|current> [args...]
+# =============================================================================
+
+_data="${HYPRSHELL_PATH:-${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell}"
+# shellcheck source=../libexec/common.sh
+source "${HYPRSHELL_LIBEXEC:-$_data/libexec}/common.sh"
+
+readonly ICONS_DIR="$HOME/.local/share/icons"
+readonly DEFAULT_SIZE=24
+
+# =============================================================================
+#  HELPERS
+# =============================================================================
+usage() {
+    cat <<'USAGE'
+Usage: hyprshell cursor <command>
+
+Commands:
+  apply [--size N] <id>   Activate a cursor theme (default size: last used, or 24)
+  list [--json]           List available cursor themes (* = active)
+  current                 Print the active cursor theme id
+USAGE
+}
+
+is_cursor_dir() { [[ -d "$1/cursors" || -d "$1/hyprcursors" ]]; }
+
+resolve_cursor() {
+    local id="$1" dir
+    for dir in "$CURSORS_DIR/$id" "$ICONS_DIR/$id" "/usr/share/icons/$id"; do
+        if is_cursor_dir "$dir"; then
+            printf '%s\n' "$dir"
+            return 0
+        fi
+    done
+    return 1
+}
+
+ini_set() {
+    local file="$1" key="$2" value="$3"
+    local tmp="$file.tmp.$$"
+
+    mkdir -p "$(dirname -- "$file")"
+    [[ -f "$file" ]] || printf '[Settings]\n' > "$file"
+    grep -q '^\[Settings\]' "$file" || printf '\n[Settings]\n' >> "$file"
+
+    if grep -q "^${key}=" "$file"; then
+        sed "s|^${key}=.*|${key}=${value}|" "$file" > "$tmp"
+    else
+        sed "/^\[Settings\]/a ${key}=${value}" "$file" > "$tmp"
+    fi
+    mv "$tmp" "$file"
+}
+
+write_cursor_lua() {
+    local id="$1" size="$2"
+    local tmp="$STATE_DIR/cursor.lua.tmp.$$"
+    printf 'return {\n    name = "%s",\n    size = %d,\n}\n' "$id" "$size" > "$tmp"
+    mv -f "$tmp" "$STATE_DIR/cursor.lua"
+}
+
+# =============================================================================
+#  COMMAND: APPLY
+# =============================================================================
+cmd_apply() {
+    local id="" size=""
+
+    while (( $# )); do
+        case "$1" in
+            --size)    [[ $# -ge 2 ]] || die "--size needs a number."
+                       size="$2"; shift ;;
+            -h|--help) usage; return 0 ;;
+            -*)        die "Unknown option: $1" ;;
+            *)         [[ -z "$id" ]] || die "Too many arguments."; id="$1" ;;
+        esac
+        shift
+    done
+
+    [[ -n "$id" ]] || die "Usage: hyprshell cursor apply [--size N] <id>"
+    [[ "$id" =~ ^[A-Za-z0-9._-]+$ && "$id" != .* ]] || die "Invalid cursor id: $id"
+
+    if [[ -z "$size" ]]; then
+        size="$(active_get cursor_size)"
+        size="${size:-$DEFAULT_SIZE}"
+    fi
+    if [[ ! "$size" =~ ^[0-9]+$ ]] || (( size < 8 || size > 256 )); then
+        die "Invalid size: $size (use 8-256)."
+    fi
+
+    local dir
+    dir="$(resolve_cursor "$id")" || die "Cursor theme not found: $id (try: hyprshell cursor list)"
+
+    lock_state
+    mkdir -p "$ICONS_DIR"
+
+    local state_target="$dir"
+    if [[ "$dir" == "$CURSORS_DIR/"* ]]; then
+        state_target="../library/cursors/$id"
+        if [[ -e "$ICONS_DIR/$id" && ! -L "$ICONS_DIR/$id" ]]; then
+            log_warn "$ICONS_DIR/$id is a real directory; leaving it in place."
+        else
+            link_atomic "$dir" "$ICONS_DIR/$id"
+        fi
+    fi
+    link_atomic "$state_target" "$STATE_DIR/current_cursor"
+
+    write_cursor_lua "$id" "$size"
+    # shellcheck disable=SC2016
+    active_update '.cursor = $c | .cursor_size = ($s | tonumber)' \
+        --arg c "$id" --arg s "$size"
+
+    mkdir -p "$HOME/.icons/default"
+    printf '[Icon Theme]\nName=Default\nComment=Default Cursor Theme\nInherits=%s\n' "$id" \
+        > "$HOME/.icons/default/index.theme"
+
+    if command -v gsettings >/dev/null 2>&1; then
+        gsettings set org.gnome.desktop.interface cursor-theme "$id" 2>/dev/null \
+            || log_warn "gsettings: could not set cursor-theme."
+        gsettings set org.gnome.desktop.interface cursor-size "$size" 2>/dev/null \
+            || log_warn "gsettings: could not set cursor-size."
+    fi
+    local gtk
+    for gtk in gtk-3.0 gtk-4.0; do
+        ini_set "$HOME/.config/$gtk/settings.ini" gtk-cursor-theme-name "$id"
+        ini_set "$HOME/.config/$gtk/settings.ini" gtk-cursor-theme-size "$size"
+    done
+
+    if pgrep -x Hyprland >/dev/null 2>&1; then
+        if hyprctl setcursor "$id" "$size" >/dev/null 2>&1; then
+            log_ok "Updated the running Hyprland session."
+        else
+            log_warn "hyprctl setcursor failed."
+        fi
+    else
+        log_info "Hyprland is not running; the cursor applies at the next login."
+    fi
+
+    log_ok "Cursor '$id' (size $size) applied."
+}
+
+# =============================================================================
+#  COMMAND: LIST
+# =============================================================================
+cmd_list() {
+    local json=0
+    [[ "${1:-}" == "--json" ]] && json=1
+
+    local active dir id source
+    active="$(active_get cursor)"
+
+    {
+        for dir in "$CURSORS_DIR"/*/ "$ICONS_DIR"/*/ /usr/share/icons/*/; do
+            dir="${dir%/}"
+            if [[ ! -d "$dir" ]] || ! is_cursor_dir "$dir"; then
+                continue
+            fi
+            id="$(basename -- "$dir")"
+            case "$dir" in
+                "$CURSORS_DIR"/*) source="library" ;;
+                "$ICONS_DIR"/*)   source="user" ;;
+                *)                source="system" ;;
+            esac
+            printf '%s\t%s\n' "$id" "$source"
+        done
+    } | sort -u -t$'\t' -k1,1 | {
+        if (( json )); then
+            jq -R -s -c --arg active "$active" '
+                split("\n") | map(select(length > 0) | split("\t")
+                    | {id: .[0], source: .[1], active: (.[0] == $active)})'
+        else
+            while IFS=$'\t' read -r id source; do
+                if [[ "$id" == "$active" ]]; then
+                    printf '* %s (%s)\n' "$id" "$source"
+                else
+                    printf '  %s (%s)\n' "$id" "$source"
+                fi
+            done
+        fi
+    }
+}
+
+# =============================================================================
+#  COMMAND: CURRENT
+# =============================================================================
+cmd_current() {
+    local active
+    active="$(active_get cursor)"
+    [[ -n "$active" ]] || die "No active cursor."
+    printf '%s\n' "$active"
+}
+
+# =============================================================================
+#  MAIN
+# =============================================================================
+main() {
+    local sub="${1:-}"
+    [[ $# -gt 0 ]] && shift
+
+    case "$sub" in
+        apply)          cmd_apply "$@" ;;
+        list)           cmd_list "$@" ;;
+        current)        cmd_current ;;
+        ""|-h|--help)   usage ;;
+        *)              usage >&2; die "Unknown command: $sub" ;;
+    esac
+}
+
+main "$@"

@@ -22,6 +22,7 @@ _rice_state_dirs() {
         "$HYPRSHELL_DATA_DIR/library/themes" \
         "$HYPRSHELL_DATA_DIR/library/cursors" \
         "$HYPRSHELL_DATA_DIR/library/wallpapers" \
+        "$HYPRSHELL_DATA_DIR/libexec" \
         "$HYPRSHELL_DATA_DIR/state"
     log_ok "Directories created."
 }
@@ -30,6 +31,13 @@ _rice_state_bin() {
     log_info "Installing the HyprShell CLI."
     sync_dir --no-backup "bin" "$BIN_DIR" "$HOME/.local/bin" --chmod=F755
     log_ok "CLI installed."
+}
+
+_rice_state_libexec() {
+    log_info "Installing CLI helpers."
+    sync_dir --no-backup "libexec" "$LIBEXEC_DIR" \
+        "$HYPRSHELL_PATH/libexec" --chmod=F644 --delete
+    log_ok "CLI helpers installed."
 }
 
 _rice_state_templates() {

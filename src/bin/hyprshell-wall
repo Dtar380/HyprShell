@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# =============================================================================
+#  HYPRSHELL WALL
+#  Wallpapers belong to themes: they live in <theme>/wallpapers/ and are listed
+#  in the theme's manifest. Commands act on the active theme's wallpapers.
+#  Usage: hyprshell wall <apply|list|current|restore> [args...]
+# =============================================================================
+
+_data="${HYPRSHELL_PATH:-${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell}"
+# shellcheck source=../libexec/common.sh
+source "${HYPRSHELL_LIBEXEC:-$_data/libexec}/common.sh"
+
+# =============================================================================
+#  HELPERS
+# =============================================================================
+usage() {
+    cat <<'USAGE'
+Usage: hyprshell wall <command>
+
+Commands:
+  apply [--no-transition] <file>   Set a wallpaper from the active theme
+  apply [--no-transition] --default  Set the active theme's default wallpaper
+  list [--json]                    List the active theme's wallpapers (* = current)
+  current                          Print the current wallpaper file name
+  restore                          Re-apply the saved wallpaper (use at session start)
+
+awww must be running to display a wallpaper. Without it, the choice is saved
+and shown on the next `hyprshell wall restore`.
+USAGE
+}
+
+# Print the active theme's directory, or die.
+active_theme_dir() {
+    local theme
+    theme="$(active_get theme)"
+    [[ -n "$theme" ]] || die "No active theme. Apply one first: hyprshell theme apply <id>"
+    [[ -d "$THEMES_DIR/$theme" ]] || die "Active theme '$theme' is not in the library."
+    printf '%s\n' "$THEMES_DIR/$theme"
+}
+
+# Show <path> through awww if it is installed and its daemon is running.
+set_wallpaper() {
+    local path transition="$2"
+    path="$(readlink -f -- "$1")"
+
+    if ! command -v awww >/dev/null 2>&1; then
+        log_warn "awww is not installed; wallpaper saved but not displayed."
+        return 0
+    fi
+    if ! awww query >/dev/null 2>&1; then
+        log_info "awww-daemon is not running; run 'hyprshell wall restore' once it is."
+        return 0
+    fi
+
+    awww img --transition-type "$transition" "$path" \
+        || log_warn "awww failed to set the wallpaper."
+}
+
+# =============================================================================
+#  COMMAND: APPLY
+# =============================================================================
+cmd_apply() {
+    local file="" use_default=0 transition="${HYPRSHELL_WALL_TRANSITION:-fade}"
+
+    while (( $# )); do
+        case "$1" in
+            --default)       use_default=1 ;;
+            --no-transition) transition="none" ;;
+            -h|--help)       usage; return 0 ;;
+            -*)              die "Unknown option: $1" ;;
+            *)               [[ -z "$file" ]] || die "Too many arguments."; file="$1" ;;
+        esac
+        shift
+    done
+
+    local theme_dir theme
+    theme_dir="$(active_theme_dir)"
+    theme="$(basename -- "$theme_dir")"
+
+    if (( use_default )); then
+        file="$(jq -er '.default_wallpaper' "$theme_dir/manifest.json")" \
+            || die "Theme '$theme' has no default_wallpaper in its manifest."
+    fi
+
+    [[ -n "$file" ]] || die "Usage: hyprshell wall apply [--no-transition] <file> | --default"
+    [[ "$file" != */* && "$file" != .* ]] || die "Invalid wallpaper name: $file"
+    [[ -f "$theme_dir/wallpapers/$file" ]] || die "Wallpaper not found in theme '$theme': $file"
+
+    lock_state
+    link_atomic "../library/themes/$theme/wallpapers/$file" "$STATE_DIR/current_wall"
+    # shellcheck disable=SC2016  # $w is a jq variable
+    active_update '.wallpaper = $w' --arg w "$file"
+
+    set_wallpaper "$STATE_DIR/current_wall" "$transition"
+    log_ok "Wallpaper set to '$file'."
+}
+
+# =============================================================================
+#  COMMAND: LIST
+# =============================================================================
+cmd_list() {
+    local json=0
+    [[ "${1:-}" == "--json" ]] && json=1
+
+    local theme_dir current
+    theme_dir="$(active_theme_dir)"
+    current="$(active_get wallpaper)"
+
+    if (( json )); then
+        jq -c --arg cur "$current" \
+            '.wallpapers | map({file: ., current: (. == $cur)})' \
+            "$theme_dir/manifest.json"
+        return 0
+    fi
+
+    local file
+    while IFS= read -r file; do
+        if [[ "$file" == "$current" ]]; then
+            printf '* %s\n' "$file"
+        else
+            printf '  %s\n' "$file"
+        fi
+    done < <(jq -r '.wallpapers[]' "$theme_dir/manifest.json")
+}
+
+# =============================================================================
+#  COMMAND: CURRENT
+# =============================================================================
+cmd_current() {
+    local current
+    current="$(active_get wallpaper)"
+    [[ -n "$current" ]] || die "No wallpaper set."
+    printf '%s\n' "$current"
+}
+
+# =============================================================================
+#  COMMAND: RESTORE
+# =============================================================================
+cmd_restore() {
+    [[ -e "$STATE_DIR/current_wall" ]] || die "No wallpaper set."
+
+    # At session start the daemon may still be coming up: wait up to ~5 s.
+    local _
+    if command -v awww >/dev/null 2>&1; then
+        for _ in $(seq 25); do
+            awww query >/dev/null 2>&1 && break
+            sleep 0.2
+        done
+    fi
+
+    set_wallpaper "$STATE_DIR/current_wall" "none"
+}
+
+# =============================================================================
+#  MAIN
+# =============================================================================
+main() {
+    local sub="${1:-}"
+    [[ $# -gt 0 ]] && shift
+
+    case "$sub" in
+        apply)          cmd_apply "$@" ;;
+        list)           cmd_list "$@" ;;
+        current)        cmd_current ;;
+        restore)        cmd_restore ;;
+        ""|-h|--help)   usage ;;
+        *)              usage >&2; die "Unknown command: $sub" ;;
+    esac
+}
+
+main "$@"

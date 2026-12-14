@@ -1,3 +1,181 @@
 #!/usr/bin/env bash
 
 set -Eeuo pipefail
+
+# =============================================================================
+#  HyprShell Theme
+#  Usage: hyprshell theme <apply|list|current> [args...]
+# =============================================================================
+
+_data="${HYPRSHELL_PATH:-${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell}"
+# shellcheck source=../libexec/common.sh
+source "${HYPRSHELL_LIBEXEC:-$_data/libexec}/common.sh"
+
+SELF_DIR="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd -P)"
+readonly SELF_DIR
+
+readonly GENERATED_ROOT="$STATE_DIR/.generated"
+readonly KEEP_GENERATIONS=3
+
+# =============================================================================
+#  HELPERS
+# =============================================================================
+usage() {
+    cat <<'USAGE'
+Usage: hyprshell theme <command>
+
+Commands:
+  apply [--no-reload] [--no-wall] <id>   Render and activate a theme
+  list [--json]                          List installed themes (* = active)
+  current                                Print the active theme id
+
+On a real theme switch, apply also sets the new theme's default wallpaper
+(skip it with --no-wall). Re-applying the active theme only re-renders it.
+USAGE
+}
+
+reload_apps() {
+    if pgrep -x Hyprland >/dev/null 2>&1; then
+        if hyprctl reload >/dev/null 2>&1; then
+            log_ok "Reloaded Hyprland."
+        else
+            log_warn "Hyprland reload failed."
+        fi
+    else
+        log_info "Hyprland is not running, skipping reload."
+    fi
+}
+
+prune_generated() {
+    find "$GENERATED_ROOT" -mindepth 1 -maxdepth 1 -type d \
+        | sort | head -n "-$KEEP_GENERATIONS" | xargs -r rm -rf
+}
+
+# =============================================================================
+#  COMMAND: APPLY
+# =============================================================================
+cmd_apply() {
+    local id="" reload=1 wall=1
+
+    while (( $# )); do
+        case "$1" in
+            --no-reload) reload=0 ;;
+            --no-wall)   wall=0 ;;
+            -h|--help)   usage; return 0 ;;
+            -*)          die "Unknown option: $1" ;;
+            *)           [[ -z "$id" ]] || die "Too many arguments."; id="$1" ;;
+        esac
+        shift
+    done
+
+    [[ -n "$id" ]] || die "Usage: hyprshell theme apply [--no-reload] [--no-wall] <id>"
+    [[ "$id" =~ ^[A-Za-z0-9._-]+$ && "$id" != .* ]] || die "Invalid theme id: $id"
+
+    local theme_dir="$THEMES_DIR/$id"
+    [[ -d "$theme_dir" ]] || die "Theme not found: $id (try: hyprshell theme list)"
+
+    local file
+    for file in manifest.json colors.json; do
+        [[ -f "$theme_dir/$file" ]] || die "Theme '$id' is missing $file."
+        jq empty "$theme_dir/$file" 2>/dev/null || die "Theme '$id' has invalid JSON in $file."
+    done
+
+    local renderer="$SELF_DIR/hyprshell-renderer"
+    [[ -x "$renderer" ]] || die "Renderer not found or not executable: $renderer"
+
+    mkdir -p "$GENERATED_ROOT"
+    lock_state
+
+    local previous
+    previous="$(active_get theme)"
+
+    local stamp out
+    stamp="$(date +%Y%m%d-%H%M%S)-$$"
+    out="$GENERATED_ROOT/$stamp"
+    mkdir -p "$out"
+
+    log_info "Rendering theme '$id'..."
+    if ! "$renderer" "$theme_dir" "$out"; then
+        rm -rf "$out"
+        die "Rendering failed. The active theme was not changed."
+    fi
+
+    link_atomic ".generated/$stamp" "$STATE_DIR/generated"
+    link_atomic "../library/themes/$id" "$STATE_DIR/current_theme"
+    # shellcheck disable=SC2016
+    active_update '.theme = $theme | .updated_at = $ts' \
+        --arg theme "$id" --arg ts "$(date -Iseconds)"
+
+    if (( wall )) && [[ "$previous" != "$id" ]]; then
+        if ! "$SELF_DIR/hyprshell-wall" apply --default; then
+            log_warn "Could not set the default wallpaper for '$id'."
+        fi
+    fi
+
+    if (( reload )); then
+        reload_apps
+    fi
+    prune_generated
+
+    log_ok "Theme '$id' applied."
+}
+
+# =============================================================================
+#  COMMAND: LIST
+# =============================================================================
+cmd_list() {
+    local json=0
+    [[ "${1:-}" == "--json" ]] && json=1
+
+    local active id dir
+    active="$(active_get theme)"
+
+    if (( json )); then
+        for dir in "$THEMES_DIR"/*/; do
+            [[ -f "${dir}manifest.json" ]] || continue
+            id="$(basename -- "$dir")"
+            jq -c --arg id "$id" --arg active "$active" \
+                '{id: $id, name: (.name // $id), active: ($id == $active)}' \
+                "${dir}manifest.json" 2>/dev/null || true
+        done | jq -s .
+        return 0
+    fi
+
+    for dir in "$THEMES_DIR"/*/; do
+        [[ -d "$dir" ]] || continue
+        id="$(basename -- "$dir")"
+        if [[ "$id" == "$active" ]]; then
+            printf '* %s\n' "$id"
+        else
+            printf '  %s\n' "$id"
+        fi
+    done
+}
+
+# =============================================================================
+#  COMMAND: CURRENT
+# =============================================================================
+cmd_current() {
+    local active
+    active="$(active_get theme)"
+    [[ -n "$active" ]] || die "No active theme."
+    printf '%s\n' "$active"
+}
+
+# =============================================================================
+#  MAIN
+# =============================================================================
+main() {
+    local sub="${1:-}"
+    [[ $# -gt 0 ]] && shift
+
+    case "$sub" in
+        apply)          cmd_apply "$@" ;;
+        list)           cmd_list "$@" ;;
+        current)        cmd_current ;;
+        ""|-h|--help)   usage ;;
+        *)              usage >&2; die "Unknown command: $sub" ;;
+    esac
+}
+
+main "$@"

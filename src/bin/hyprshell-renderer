@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# =============================================================================
+#  HyprShell Renderer
+#  Renders every *.tpl template into <out_dir>, filling {{ placeholders }} from
+#  the theme's colors.json.
+#
+#  Usage: hyprshell renderer [--templates DIR] <theme_dir> <out_dir>
+#
+#  Placeholders:   {{ main.accent }}   {{ ansi.red }}   {{ main.accent|nohash }}
+#  Filters:        (none)  -> #rrggbb        nohash -> rrggbb
+#                  0x      -> 0xrrggbb       rgb    -> r,g,b   (decimal)
+#
+#  Strict: an unknown color, an unknown filter or an invalid color value makes
+#  the render fail, so a broken theme can never be half-applied.
+# =============================================================================
+
+_data="${HYPRSHELL_PATH:-${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell}"
+# shellcheck source=../libexec/common.sh
+source "${HYPRSHELL_LIBEXEC:-$_data/libexec}/common.sh"
+
+WORK_DIR=""
+cleanup() { [[ -z "$WORK_DIR" ]] || rm -rf "$WORK_DIR"; }
+
+usage() {
+    cat <<'USAGE'
+Usage: hyprshell renderer [--templates DIR] <theme_dir> <out_dir>
+
+Renders every *.tpl under the templates directory (default:
+$HYPRSHELL_PATH/templates) into <out_dir>, dropping the .tpl suffix.
+USAGE
+}
+
+write_awk_program() {
+    cat > "$1" <<'AWK'
+function hexval(s,    i, n) {
+    n = 0
+    for (i = 1; i <= length(s); i++)
+        n = n * 16 + index("0123456789abcdef", substr(s, i, 1)) - 1
+    return n
+}
+
+function apply_filter(val, filt) {
+    if (filt == "")       return val
+    if (filt == "nohash") return substr(val, 2)
+    if (filt == "0x")     return "0x" substr(val, 2)
+    if (filt == "rgb")    return hexval(substr(val, 2, 2)) "," hexval(substr(val, 4, 2)) "," hexval(substr(val, 6, 2))
+    return "\001"
+}
+
+BEGIN { FS = "\t"; fail = 0 }
+
+FNR == NR { colors[$1] = $2; next }
+
+{
+    line = $0
+    out = ""
+    while (match(line, /\{\{[ \t]*[A-Za-z0-9_.]+([ \t]*[|][ \t]*[A-Za-z0-9_]+)?[ \t]*\}\}/)) {
+        tok = substr(line, RSTART, RLENGTH)
+        inner = tok
+        sub(/^\{\{[ \t]*/, "", inner)
+        sub(/[ \t]*\}\}$/, "", inner)
+
+        key = inner
+        filt = ""
+        p = index(inner, "|")
+        if (p > 0) {
+            key  = substr(inner, 1, p - 1)
+            filt = substr(inner, p + 1)
+            gsub(/[ \t]/, "", key)
+            gsub(/[ \t]/, "", filt)
+        }
+
+        rep = tok
+        if (!(key in colors)) {
+            printf "%s:%d: unknown color '%s'\n", FILENAME, FNR, key > "/dev/stderr"
+            fail = 1
+        } else {
+            rep = apply_filter(colors[key], filt)
+            if (rep == "\001") {
+                printf "%s:%d: unknown filter '%s'\n", FILENAME, FNR, filt > "/dev/stderr"
+                fail = 1
+                rep = tok
+            }
+        }
+
+        out = out substr(line, 1, RSTART - 1) rep
+        line = substr(line, RSTART + RLENGTH)
+    }
+    print out line
+}
+
+END { exit fail }
+AWK
+}
+
+build_color_table() {
+    local colors_json="$1" table="$2"
+    local key value count=0
+
+    : > "$table"
+    while IFS=$'\t' read -r key value; do
+        if [[ ! "$value" =~ ^#[0-9a-fA-F]{6}$ ]]; then
+            die "Invalid color '$value' for '$key' in $colors_json (expected #RRGGBB)."
+        fi
+        printf '%s\t%s\n' "$key" "${value,,}" >> "$table"
+        count=$((count + 1))
+    done < <(jq -r '.palette | paths(type == "string") as $p
+                    | "\($p | join("."))\t\(getpath($p))"' "$colors_json")
+
+    (( count > 0 )) || die "No colors found in $colors_json (missing .palette?)."
+}
+
+main() {
+    local templates_dir="$TEMPLATES_DIR"
+    local -a positional=()
+
+    while (( $# )); do
+        case "$1" in
+            --templates) [[ $# -ge 2 ]] || die "--templates needs a directory."
+                         templates_dir="$2"; shift ;;
+            -h|--help)   usage; return 0 ;;
+            -*)          die "Unknown option: $1" ;;
+            *)           positional+=("$1") ;;
+        esac
+        shift
+    done
+
+    (( ${#positional[@]} == 2 )) || { usage >&2; exit 2; }
+    local theme_dir="${positional[0]}" out_dir="${positional[1]}"
+    local colors_json="$theme_dir/colors.json"
+
+    [[ -f "$colors_json" ]] || die "Missing $colors_json"
+    jq empty "$colors_json" 2>/dev/null || die "Invalid JSON: $colors_json"
+    [[ -d "$templates_dir" ]] || die "Templates directory not found: $templates_dir"
+
+    WORK_DIR="$(mktemp -d)"
+    trap cleanup EXIT
+
+    build_color_table "$colors_json" "$WORK_DIR/colors.tsv"
+    write_awk_program "$WORK_DIR/render.awk"
+    mkdir -p "$out_dir"
+
+    local tpl rel dest rendered=0
+    while IFS= read -r -d '' tpl; do
+        rel="${tpl#"$templates_dir"/}"
+        dest="$out_dir/${rel%.tpl}"
+        mkdir -p "$(dirname -- "$dest")"
+
+        if ! awk -f "$WORK_DIR/render.awk" "$WORK_DIR/colors.tsv" "$tpl" > "$dest.tmp"; then
+            rm -f "$dest.tmp"
+            die "Failed to render template: $rel"
+        fi
+        mv "$dest.tmp" "$dest"
+        rendered=$((rendered + 1))
+    done < <(find "$templates_dir" -type f -name '*.tpl' -print0 | sort -z)
+
+    (( rendered > 0 )) || die "No templates (*.tpl) found in $templates_dir"
+    log_ok "Rendered $rendered template(s) into $out_dir"
+}
+
+main "$@"
