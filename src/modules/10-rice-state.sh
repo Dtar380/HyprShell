@@ -89,6 +89,7 @@ _rice_state_verify() {
 module_rice_state() {
     _rice_state_dirs
     _rice_state_bin
+    _rice_state_libexec
     _rice_state_templates
     _rice_state_defaults
     _rice_state_theme
