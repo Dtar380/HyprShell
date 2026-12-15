@@ -36,7 +36,7 @@ _rice_state_bin() {
 _rice_state_libexec() {
     log_info "Installing CLI helpers."
     sync_dir --no-backup "libexec" "$LIBEXEC_DIR" \
-        "$HYPRSHELL_PATH/libexec" --chmod=F644 --delete
+        "$HYPRSHELL_DATA_DIR/libexec" --chmod=F644 --delete
     log_ok "CLI helpers installed."
 }
 
