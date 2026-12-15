@@ -34,6 +34,7 @@ readonly PATCHES_DIR="$ROOT_DIR/src/patches"
 readonly MODULES_DIR="$ROOT_DIR/src/modules"
 readonly DOTFILES_DIR="$ROOT_DIR/src/dotfiles"
 readonly BIN_DIR="$ROOT_DIR/src/bin"
+readonly LIBEXEC_DIR="$ROOT_DIR/src/libexec"
 readonly TEMPLATES_DIR="$ROOT_DIR/src/templates"
 readonly DEFAULTS_DIR="$ROOT_DIR/src/defaults"
 
